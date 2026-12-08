@@ -2,24 +2,27 @@
 <title>ADRYNX Community</title><link rel="manifest" href="/manifest.json">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}body{background:#000;color:#fff;font-family:Inter,system-ui;height:100dvh;overflow:hidden}
-#bg{position:fixed;inset:0;object-fit:cover;width:100%;height:100%;opacity:0.32;z-index:0}
-.core{position:relative;z-index:2;display:flex;flex-direction:column;height:100dvh;max-width:780px;margin:0 auto;padding:10px;overflow-y:auto}
-.top{display:flex;justify-content:space-between;align-items:center}
+#bg{position:fixed;inset:0;object-fit:cover;width:100%;height:100%;opacity:0.25;z-index:0}
+.core{position:relative;z-index:2;display:flex;flex-direction:column;height:100dvh;max-width:780px;margin:0 auto;padding:10px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
 .top h1{letter-spacing:12px;font-size:1.9rem;text-shadow:0 0 20px #ff6a00}
 .icon-btn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff}
+.topbtn{padding:8px 14px;border-radius:20px;border:1px solid rgba(255,106,0,0.4);background:rgba(255,106,0,0.2);color:#fff}
+#homeView{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1}
+#chatView{display:none;flex-direction:column;flex:1;min-height:0}
+#chatView.show{display:flex}
 #orb-wrap{width:84px;height:84px;margin:2px auto;flex-shrink:0}
 #orb{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #ff6a00;box-shadow:0 0 35px #ff6a00;animation:breatheVivant 3.8s ease-in-out infinite}
 @keyframes breatheVivant{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
-#orb-phoenix-wrap{margin:2px auto;transform:scale(0.82);transform-origin:top center}
 .modes,.comm{display:flex;gap:6px;overflow-x:auto;flex-shrink:0;padding:6px 0;scrollbar-width:none}
 .modes::-webkit-scrollbar,.comm::-webkit-scrollbar{display:none}
 .modes button,.comm button{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.08);color:#fff;font-size:0.8rem;white-space:nowrap}
 .modes button.active,.comm button.active{background:rgba(255,106,0,0.28);border-color:#ff6a00}
 #feed{max-height:26vh;overflow-y:auto;background:rgba(0,0,0,0.7);border-radius:12px;display:none;border:1px solid rgba(255,106,0,0.2);margin:4px 0}
-#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:8px;min-height:210px}
-.msg{padding:10px 14px;border-radius:18px;max-width:88%;font-size:0.92rem;white-space:pre-wrap;word-break:break-word}.user{align-self:flex-end;background:linear-gradient(135deg,#ff6a00,#ff8c32)}.assistant{align-self:flex-start;background:rgba(255,255,255,0.09);border:1px solid rgba(255,106,0,0.25)}
+#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:12px 8px;min-height:0}
+.msg{padding:11px 15px;border-radius:20px;max-width:85%;font-size:0.95rem;white-space:pre-wrap;word-break:break-word;line-height:1.45}.user{align-self:flex-end;background:linear-gradient(135deg,#ff6a00,#ff8c32);border-bottom-right-radius:6px}.assistant{align-self:flex-start;background:rgba(255,255,255,0.09);border:1px solid rgba(255,106,0,0.25);border-bottom-left-radius:6px}
 .msg img{width:100%;border-radius:12px;margin-top:8px;display:block}
-.input{flex-shrink:0;display:flex;gap:8px;background:rgba(18,18,18,0.92);border:1px solid rgba(255,106,0,0.35);border-radius:28px;padding:10px 12px;margin:8px 0 env(safe-area-inset-bottom)}
+.input{flex-shrink:0;display:flex;gap:8px;background:rgba(18,18,18,0.95);border:1px solid rgba(255,106,0,0.35);border-radius:28px;padding:10px 12px;margin:8px 0 env(safe-area-inset-bottom)}
 .input input{flex:1;background:transparent;border:none;color:#fff;outline:none}.input button{width:38px;height:38px;border-radius:50%;background:#ff6a00;border:none;color:#fff}
 .input button:disabled{opacity:0.5}
 #settings{position:fixed;top:0;right:-100%;width:100%;max-width:420px;height:100%;background:#f6f6f6;color:#111;z-index:20;transition:0.3s;overflow-y:auto;padding:0 0 20px 0}
@@ -37,9 +40,10 @@
 <body>
 <video id="bg" autoplay muted loop playsinline><source src="/orb.mp4"></video>
 <div class="core">
-<div class="top"><h1>ADRYNX</h1><small style="color:#ff6a00;font-size:10px">V16 FIX ENVOI</small><button class="icon-btn" id="btnSettingsTop" type="button">⚙️</button></div>
+<div class="top"><h1>ADRYNX</h1><div style="display:flex;gap:6px;align-items:center"><button class="topbtn" id="btnChatTop" type="button">Tchat</button><button class="topbtn" id="btnPdfTop" type="button">PDF</button><button class="icon-btn" id="btnSettingsTop" type="button">⚙️</button></div></div>
+<div id="homeView">
 <div id="orb-wrap"><video id="orb" autoplay muted loop playsinline><source src="/orb.mp4"></video></div>
-<div id="orb-phoenix-wrap" style="text-align:center;margin:6px auto">
+<div style="text-align:center;margin:6px auto">
   <div id="orb-phoenix" class="orb-caramel">🌀</div>
   <div style="margin-top:8px"><b>Breathing Session</b><br><small id="orb-status">Je t'écoute...</small></div>
   <button id="btn-breath" type="button" style="background:#ff6a00;color:#fff;border:none;padding:10px 18px;border-radius:20px;margin:8px 0">Start Breathing</button>
@@ -53,13 +57,14 @@
 <div class="modes"><button class="active" data-mode="general" type="button">General</button><button data-mode="etudiant" type="button">Etudiant</button><button data-mode="vendeur" type="button">Vendeur</button><button data-mode="codeur" type="button">Codeur</button><button data-mode="image" type="button">Image</button></div>
 <div class="comm"><button class="active" id="btnFeed" type="button">🌍 Feed</button><button id="btnPoser" type="button">❓ Poser</button><button id="btnAstuces" type="button">💡 Astuces</button><button id="btnTop" type="button">🏆 Top</button><button id="btnMemoire" type="button">🧠 Mémoire</button></div>
 <div id="feed"></div>
+<div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>Le tchat s'ouvre en plein écran.</div>
+</div>
+<div id="chatView">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px"><b>Tchat ADRYNX</b><button id="btnBackHome" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:6px 12px;border-radius:20px">← Accueil</button></div>
 <div id="chat"><div class="msg assistant">Chef, ADRYNX V16 Pro est prêt 🔥 Chat en bas, Vocal 🎤, Orbe vivant, Settings pro. Teste le micro 🎤</div></div>
+</div>
 <div class="input"><input id="q" placeholder="Parle à ADRYNX..." autocomplete="off" enterkeyhint="send"><button id="micBtn" type="button">🎤</button><button id="sendBtn" type="button">➤</button></div>
 <input type="file" id="pdfInput" accept=".pdf" style="display:none">
-<div class="input" style="margin-top:-2px">
-  <span style="font-size:0.85rem;opacity:0.8">📄 Tu as un PDF ?</span>
-  <button id="btnPdf" type="button" style="width:auto;padding:0 14px;font-size:0.8rem">Lire un PDF</button>
-</div>
 </div>
 <div id="settings">
 <header><button id="btnCloseSettings" type="button" style="width:32px;height:32px;border-radius:50%;border:1px solid #ddd;background:#fff">←</button><b>Personnalisation ADRYNX</b></header>
@@ -68,17 +73,17 @@
 <div class="row" style="flex-wrap:wrap;gap:6px"><button class="accent-btn" data-accent="Orange" type="button" style="background:#ff6a00;color:#fff;border:none;padding:6px 10px;border-radius:20px">Orange</button><button class="accent-btn" data-accent="Bleu" type="button" style="padding:6px 10px;border-radius:20px;border:1px solid #ddd">Bleu</button><button class="accent-btn" data-accent="Violet" type="button" style="padding:6px 10px;border-radius:20px;border:1px solid #ddd">Violet</button></div>
 </div>
 <div class="card"><h3>🧬 Style et ton de base</h3>
-<div class="row"><span>Style</span><select id="s_style"><option>Par défaut</option><option>Professionnel</option><option>Simple</option><option>Entrepreneur Congo</option></select></div>
-<div class="row"><span>Chaleur</span><select id="s_chaleur"><option>Par défaut</option><option>Chaleureux</option><option>Direct</option></select></div>
-<div class="row"><span>Enthousiasme</span><select id="s_enth"><option>Par défaut</option><option>Calme</option><option>Enthousiaste</option></select></div>
-<div class="row"><span>Emojis</span><select id="s_emoji"><option>Par défaut</option><option>Sans</option><option>Beaucoup</option></select></div>
+<div class="row"><span>Style</span><select id="s-style"><option>Par défaut</option><option>Professionnel</option><option>Simple</option><option>Entrepreneur Congo</option></select></div>
+<div class="row"><span>Chaleur</span><select id="s-chaleur"><option>Par défaut</option><option>Chaleureux</option><option>Direct</option></select></div>
+<div class="row"><span>Enthousiasme</span><select id="s-enth"><option>Par défaut</option><option>Calme</option><option>Enthousiaste</option></select></div>
+<div class="row"><span>Emojis</span><select id="s-emoji"><option>Par défaut</option><option>Sans</option><option>Beaucoup</option></select></div>
 </div>
 <div class="card"><h3>🧠 Mémoire</h3><p>ADRYNX se souvient de toi</p>
-<div class="row"><span>Activer mémoire</span><div id="t_mem" class="toggle on"></div></div>
+<div class="row"><span>Activer mémoire</span><div id="t-mem" class="toggle on"></div></div>
 <div class="row"><span>Synthèse de la mémoire</span><span>›</span></div>
 </div>
 <div class="card"><h3>📊 Utilisation et limites</h3>
-<div class="row"><span>Limite journalière</span><span id="u_limite">Chargement...</span></div>
+<div class="row"><span>Limite journalière</span><span id="u-limite">Chargement...</span></div>
 <div class="row"><span>Réinitialisation</span><span>00:00 Brazzaville</span></div>
 <div class="row"><span>Recharge Premium</span><span style="color:#ff6a00">1000F → /pay ›</span></div>
 </div>
@@ -88,74 +93,80 @@
 <script>
 let mode='general';
 let sending=false;
-const uid=localStorage.user_id||(localStorage.user_id='user_'+Math.random().toString(36).slice(2,6));
-const $=id=>document.getElementById(id);
+const uid=localStorage.userId||(localStorage.userId='user'+Math.random().toString(36).slice(2,6));
+const dollar=id=>document.getElementById(id);
 function renderMsg(el, text){
   let m = String(text||'').match(/!\[image\]\((https?:\/\/[^)]+)\)/);
   if(m){ el.textContent = String(text).replace(m[0],'').trim(); let img=document.createElement('img'); img.src=m[1]; img.alt='Image ADRYNX'; el.appendChild(img); }
   else { el.textContent = text; }
 }
-function addMsg(t,qui){let d=document.createElement('div');d.className='msg '+qui;renderMsg(d,t);$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return d;}
+function showChat(){ dollar('homeView').style.display='none'; dollar('chatView').classList.add('show'); setTimeout(()=>{ dollar('chat').scrollTop=dollar('chat').scrollHeight; },50); }
+function showHome(){ dollar('homeView').style.display='flex'; dollar('chatView').classList.remove('show'); }
+function addMsg(t,qui){let d=document.createElement('div');d.className='msg '+qui;renderMsg(d,t);dollar('chat').appendChild(d);dollar('chat').scrollTop=dollar('chat').scrollHeight;return d;}
 function setMode(m){ mode=m; document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active', x.dataset.mode===m)); }
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-document.querySelectorAll('[data-orb]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-orb]').forEach(x=>x.classList.remove('active'));b.classList.add('active');let o=$('orb-phoenix');if(b.dataset.orb==='calm'){o.textContent='💙';o.style.filter='drop-shadow(0 0 20px #00bfff)';}else if(b.dataset.orb==='clarity'){o.textContent='💜';o.style.filter='drop-shadow(0 0 20px #a855f7)';}else if(b.dataset.orb==='energy'){o.textContent='⚡';o.style.filter='drop-shadow(0 0 20px #facc15)';}else{o.textContent='🌀';o.style.filter='drop-shadow(0 0 20px #ff6a00)';}$('orb-status').textContent='Mode '+b.dataset.orb+' activé';}));
+document.querySelectorAll('[data-orb]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-orb]').forEach(x=>x.classList.remove('active'));b.classList.add('active');let o=dollar('orb-phoenix');if(b.dataset.orb==='calm'){o.textContent='💙';o.style.filter='drop-shadow(0 0 20px #00bfff)';}else if(b.dataset.orb==='clarity'){o.textContent='💜';o.style.filter='drop-shadow(0 0 20px #a855f7)';}else if(b.dataset.orb==='energy'){o.textContent='⚡';o.style.filter='drop-shadow(0 0 20px #facc15)';}else{o.textContent='🌀';o.style.filter='drop-shadow(0 0 20px #ff6a00)';}dollar('orb-status').textContent='Mode '+b.dataset.orb+' activé';}));
 document.querySelectorAll('.accent-btn').forEach(b=>b.addEventListener('click',()=>{saveS();}));
-$('btnSettingsTop').addEventListener('click',()=>{$('settings').classList.add('open');loadSettings();});
-$('btnCloseSettings').addEventListener('click',()=>$('settings').classList.remove('open'));
-$('btnMemoire').addEventListener('click',()=>{$('settings').classList.add('open');loadSettings();});
-$('t_mem').addEventListener('click',()=>$('t_mem').classList.toggle('on'));
+dollar('btnSettingsTop').addEventListener('click',()=>{dollar('settings').classList.add('open');loadSettings();});
+dollar('btnCloseSettings').addEventListener('click',()=>dollar('settings').classList.remove('open'));
+dollar('btnMemoire').addEventListener('click',()=>{dollar('settings').classList.add('open');loadSettings();});
+dollar('t-mem').addEventListener('click',()=>dollar('t-mem').classList.toggle('on'));
+dollar('btnChatTop').addEventListener('click',showChat);
+dollar('btnBackHome').addEventListener('click',showHome);
+dollar('btnPdfTop').addEventListener('click',()=>dollar('pdfInput').click());
 let breathingOn=false;
-$('btn-breath').addEventListener('click',()=>{breathingOn=!breathingOn;$('btn-breath').textContent=breathingOn?'Stop Breathing':'Start Breathing';$('orb-status').textContent=breathingOn?'Inspire... 4s... Expire... 4s... On y va chef.':'Je t\'écoute...';});
+dollar('btn-breath').addEventListener('click',()=>{breathingOn=!breathingOn;dollar('btn-breath').textContent=breathingOn?'Stop Breathing':'Start Breathing';dollar('orb-status').textContent=breathingOn?'Inspire... 4s... Expire... 4s... On y va chef.':'Je t\'écoute...';});
 async function send(){
   if(sending) return null;
-  let i=$('q');
+  let i=dollar('q');
   let t=(i.value||'').trim();
   if(!t) return null;
   i.value='';
+  showChat();
   sending=true;
-  $('sendBtn').disabled=true;
+  dollar('sendBtn').disabled=true;
   addMsg(t,'user');
   let load=addMsg('ADRYNX réfléchit...','assistant');
   try{
-    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,user_id:uid,mode})});
+    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,userId:uid,mode})});
     let txt=await r.text();
     let j={};
     try{ j=JSON.parse(txt); }catch(e){ j={}; }
     if(!r.ok) throw new Error('HTTP '+r.status+' '+txt.slice(0,120));
     let rep=j.reponse||j.response||j.answer||"Je n'ai pas compris chef, réessaie.";
     renderMsg(load,rep);
-    $('chat').scrollTop=$('chat').scrollHeight;
+    dollar('chat').scrollTop=dollar('chat').scrollHeight;
     return rep;
   }catch(e){
     load.textContent='Chef, je n\'arrive pas à joindre le serveur. Vérifie ta connexion et réessaie. ('+String(e.message||e).slice(0,80)+')';
     return null;
   }finally{
     sending=false;
-    $('sendBtn').disabled=false;
-    $('q').focus();
+    dollar('sendBtn').disabled=false;
+    dollar('q').focus();
   }
 }
-$('sendBtn').addEventListener('click',function(e){e.preventDefault();send();});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send();}});
-function speak(text){try{window.speechSynthesis.cancel();let clean=String(text||'').replace(/[*#_`🔥✅📄]/g,'').replace(/!\[image\]\(.*?\)/g,'Voici ton image chef.').slice(0,600);if(!clean)return;let u=new SpeechSynthesisUtterance(clean);u.lang='fr-FR';window.speechSynthesis.speak(u);}catch(e){}}
+dollar('sendBtn').addEventListener('click',function(e){e.preventDefault();send();});
+dollar('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send();}});
+dollar('q').addEventListener('focus',()=>{showChat();});
+function speak(text){try{window.speechSynthesis.cancel();let clean=String(text||'').replace(/[*#`🔥✅📄]/g,'').replace(/!\[image\]\(.*?\)/g,'Voici ton image chef.').slice(0,600);if(!clean)return;let u=new SpeechSynthesisUtterance(clean);u.lang='fr-FR';window.speechSynthesis.speak(u);}catch(e){}}
 let recognition=null,isListening=false;
-function startMic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ton navigateur ne supporte pas le vocal. Utilise Chrome sur Android, en HTTPS.');return;}if(isListening){if(recognition)recognition.stop();return;}if(!recognition){recognition=new SR();recognition.lang='fr-FR';recognition.interimResults=false;recognition.continuous=false;recognition.onresult=async(e)=>{let texte=e.results[0][0].transcript;$('q').value=texte;let rep=await send();if(rep)speak(rep);};recognition.onerror=(e)=>{isListening=false;$('micBtn').classList.remove('mic-btn-listening');$('micBtn').textContent='🎤';if(e.error==='not-allowed')alert('Chef, autorise le micro dans Chrome : cadenas en haut > Autoriser le micro.');};recognition.onend=()=>{isListening=false;$('micBtn').classList.remove('mic-btn-listening');$('micBtn').textContent='🎤';$('q').placeholder='Parle à ADRYNX...';};}try{recognition.start();isListening=true;$('micBtn').classList.add('mic-btn-listening');$('micBtn').textContent='🔴';$('q').placeholder='Je t\'écoute... parle chef...';$('orb-status').textContent='Je t\'écoute...';}catch(e){isListening=false;}}
-$('micBtn').addEventListener('click',startMic);
-$('btnPdf').addEventListener('click',()=>$('pdfInput').click());
-$('pdfInput').addEventListener('change',async(e)=>{let file=e.target.files[0];if(!file)return;addMsg('📄 PDF envoyé : '+file.name+' - Je lis...','user');let load=addMsg('Je lis ton PDF...','assistant');try{let fd=new FormData();fd.append('file',file);let r=await fetch('/api/upload-pdf',{method:'POST',body:fd});let j=await r.json();renderMsg(load, j.reponse||'PDF reçu, mais pas de réponse du serveur.');speak(load.textContent);}catch(err){load.textContent='Chef, l\'envoi du PDF a échoué.';}e.target.value='';});
-async function loadFeed(){let f=$('feed');f.style.display=f.style.display=='block'?'none':'block';if(f.style.display=='none')return;f.innerHTML='Chargement...';try{let r=await fetch('/api/community/feed').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;border-bottom:1px solid rgba(255,255,255,0.08)"><b>${x.uid}</b> <small>${x.time}</small><br>${x.q}<br><small style="color:#ff8c32">${x.r}</small></div>`).join('')||'Sois le premier!';}catch(e){f.innerHTML='Feed indisponible pour le moment.';}}
-$('btnFeed').addEventListener('click',loadFeed);
-$('btnPoser').addEventListener('click',async()=>{let q=prompt('Question Dev Congo?');if(!q)return;let r=prompt('Ta réponse?');if(!r)return;await fetch('/api/community/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,q,r})});$('feed').style.display='block';loadFeed();});
-$('btnAstuces').addEventListener('click',async()=>{let f=$('feed');f.style.display='block';try{let r=await fetch('/api/community/astuces').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;background:rgba(255,106,0,0.12);margin:4px;border-radius:8px"><b>${x.t}</b><br>${x.c}</div>`).join('');}catch(e){f.innerHTML='Astuces indisponibles.';}});
-$('btnTop').addEventListener('click',async()=>{let f=$('feed');f.style.display='block';try{let r=await fetch('/api/community/top').then(r=>r.json());f.innerHTML=r.map((x,i)=>`<div style="padding:8px">#${i+1} ${x.uid} - ${x.count}</div>`).join('')||'Pas de Top';}catch(e){f.innerHTML='Top indisponible.';}});
-async function loadSettings(){try{let s=await fetch(`/api/settings/${uid}`).then(r=>r.json());if(s.style)$('s_style').value=s.style;if(s.chaleur)$('s_chaleur').value=s.chaleur;if(s.enthousiasme)$('s_enth').value=s.enthousiasme;if(s.emojis)$('s_emoji').value=s.emojis;let u=await fetch(`/api/utilisation/${uid}`).then(r=>r.json());$('u_limite').textContent=u.limite||'--';}catch(e){}}
-async function saveS(){try{await fetch('/api/settings/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid,style:$('s_style').value,chaleur:$('s_chaleur').value,enthousiasme:$('s_enth').value,emojis:$('s_emoji').value,couleur:'Orange',memoire:'Activé'})});}catch(e){}}
-['s_style','s_chaleur','s_enth','s_emoji'].forEach(id=>{$(id).addEventListener('change',saveS);});
+function startMic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ton navigateur ne supporte pas le vocal. Utilise Chrome sur Android, en HTTPS.');return;}if(isListening){if(recognition)recognition.stop();return;}if(!recognition){recognition=new SR();recognition.lang='fr-FR';recognition.interimResults=false;recognition.continuous=false;recognition.onresult=async(e)=>{let texte=e.results[0][0].transcript;dollar('q').value=texte;let rep=await send();if(rep)speak(rep);};recognition.onerror=(e)=>{isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';if(e.error==='not-allowed')alert('Chef, autorise le micro dans Chrome : cadenas en haut > Autoriser le micro.');};recognition.onend=()=>{isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';dollar('q').placeholder='Parle à ADRYNX...';};}try{recognition.start();isListening=true;dollar('micBtn').classList.add('mic-btn-listening');dollar('micBtn').textContent='🔴';dollar('q').placeholder='Je t\'écoute... parle chef...';dollar('orb-status').textContent='Je t\'écoute...';}catch(e){isListening=false;}}
+dollar('micBtn').addEventListener('click',startMic);
+dollar('pdfInput').addEventListener('change',async(e)=>{let file=e.target.files[0];if(!file)return;showChat();addMsg('📄 PDF envoyé : '+file.name+' - Je lis...','user');let load=addMsg('Je lis ton PDF...','assistant');try{let fd=new FormData();fd.append('file',file);let r=await fetch('/api/upload-pdf',{method:'POST',body:fd});let j=await r.json();renderMsg(load, j.reponse||'PDF reçu, mais pas de réponse du serveur.');speak(load.textContent);}catch(err){load.textContent='Chef, l\'envoi du PDF a échoué.';}e.target.value='';});
+async function loadFeed(){let f=dollar('feed');f.style.display=f.style.display=='block'?'none':'block';if(f.style.display=='none')return;f.innerHTML='Chargement...';try{let r=await fetch('/api/community/feed').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;border-bottom:1px solid rgba(255,255,255,0.08)"><b>${x.uid}</b> <small>${x.time}</small><br>${x.q}<br><small style="color:#ff8c32">${x.r}</small></div>`).join('')||'Sois le premier!';}catch(e){f.innerHTML='Feed indisponible pour le moment.';}}
+dollar('btnFeed').addEventListener('click',loadFeed);
+dollar('btnPoser').addEventListener('click',async()=>{let q=prompt('Question Dev Congo?');if(!q)return;let r=prompt('Ta réponse?');if(!r)return;await fetch('/api/community/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,q,r})});dollar('feed').style.display='block';loadFeed();});
+dollar('btnAstuces').addEventListener('click',async()=>{let f=dollar('feed');f.style.display='block';try{let r=await fetch('/api/community/astuces').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;background:rgba(255,106,0,0.12);margin:4px;border-radius:8px"><b>${x.t}</b><br>${x.c}</div>`).join('');}catch(e){f.innerHTML='Astuces indisponibles.';}});
+dollar('btnTop').addEventListener('click',async()=>{let f=dollar('feed');f.style.display='block';try{let r=await fetch('/api/community/top').then(r=>r.json());f.innerHTML=r.map((x,i)=>`<div style="padding:8px">#${i+1} ${x.uid} - ${x.count}</div>`).join('')||'Pas de Top';}catch(e){f.innerHTML='Top indisponible.';}});
+async function loadSettings(){try{let s=await fetch(`/api/settings/${uid}`).then(r=>r.json());if(s.style)dollar('s-style').value=s.style;if(s.chaleur)dollar('s-chaleur').value=s.chaleur;if(s.enthousiasme)dollar('s-enth').value=s.enthousiasme;if(s.emojis)dollar('s-emoji').value=s.emojis;let u=await fetch(`/api/utilisation/${uid}`).then(r=>r.json());dollar('u-limite').textContent=u.limite||'--';}catch(e){}}
+async function saveS(){try{await fetch('/api/settings/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,style:dollar('s-style').value,chaleur:dollar('s-chaleur').value,enthousiasme:dollar('s-enth').value,emojis:dollar('s-emoji').value,couleur:'Orange',memoire:'Activé'})});}catch(e){}}
+['s-style','s-chaleur','s-enth','s-emoji'].forEach(id=>{dollar(id).addEventListener('change',saveS);});
 try{
-  let m0 = localStorage.getItem('adrynx_start_mode');
-  if(m0){ setMode(m0); localStorage.removeItem('adrynx_start_mode'); }
-  if(localStorage.getItem('adrynx_start_pdf')){ localStorage.removeItem('adrynx_start_pdf'); setTimeout(()=>{ $('pdfInput').click(); }, 800); }
-  if(localStorage.getItem('adrynx_start_vocal')){ localStorage.removeItem('adrynx_start_vocal'); setTimeout(()=>{ startMic(); }, 800); }
+  let m0 = localStorage.getItem('adrynxStartMode');
+  if(m0){ setMode(m0); localStorage.removeItem('adrynxStartMode'); }
+  if(localStorage.getItem('adrynxStartPdf')){ localStorage.removeItem('adrynxStartPdf'); setTimeout(()=>{ dollar('pdfInput').click(); }, 800); }
+  if(localStorage.getItem('adrynxStartVocal')){ localStorage.removeItem('adrynxStartVocal'); setTimeout(()=>{ startMic(); }, 800); }
 }catch(e){}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=adrynx-fix-envoi-1').catch(()=>{});}
 </script>
