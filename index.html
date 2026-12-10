@@ -8,6 +8,7 @@
 .top h1{letter-spacing:12px;font-size:1.9rem;text-shadow:0 0 20px #ff6a00}
 .icon-btn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff}
 .topbtn{padding:8px 14px;border-radius:20px;border:1px solid rgba(255,106,0,0.4);background:rgba(255,106,0,0.2);color:#fff}
+.topbtn.active{background:#ff6a00;color:#fff}
 #homeView{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1}
 #chatView{display:none;flex-direction:column;flex:1;min-height:0}
 #chatView.show{display:flex}
@@ -68,11 +69,15 @@
 .themeGrid{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .themeOpt{padding:10px 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff}
 .themeOpt.active{background:rgba(255,106,0,0.35);border-color:#ff6a00}
+#dreamPanel{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:40;display:none;align-items:flex-end;justify-content:center}
+#dreamPanel.show{display:flex}
+.dreamBox{width:100%;max-width:780px;background:#111;border:1px solid rgba(255,106,0,0.4);border-top-left-radius:22px;border-top-right-radius:22px;padding:16px;padding-bottom:24px;max-height:84vh;overflow-y:auto}
+.dreamCard{background:rgba(255,106,0,0.12);border:1px solid rgba(255,106,0,0.3);border-radius:14px;padding:12px;margin:10px 0;font-size:0.92rem;line-height:1.5}
 </style></head>
 <body>
 <video id="bg" autoplay muted loop playsinline><source src="/orb.mp4"></video>
 <div class="core">
-<div class="top"><h1>ADRYNX</h1><div style="display:flex;gap:6px;align-items:center"><button class="topbtn" id="btnChatTop" type="button">Tchat</button><button class="topbtn" id="btnPdfTop" type="button">PDF</button><button class="icon-btn" id="btnSettingsTop" type="button">⚙️</button></div></div>
+<div class="top"><h1>ADRYNX</h1><div style="display:flex;gap:6px;align-items:center"><button class="topbtn" id="btnChatTop" type="button">Tchat</button><button class="topbtn" id="btnPdfTop" type="button">PDF</button><button class="topbtn" id="btnDreamTop" type="button">✨ Rêver</button><button class="icon-btn" id="btnSettingsTop" type="button">⚙️</button></div></div>
 <div id="homeView">
 <div id="orb-wrap"><video id="orb" autoplay muted loop playsinline><source src="/orb.mp4"></video></div>
 <div style="text-align:center;margin:6px auto">
@@ -86,15 +91,16 @@
     <button class="orb-btn" data-orb="energy" type="button">⚡ Energy</button>
   </div>
 </div>
-<div id="themePill">On est dans : Discussion libre - Clique pour régler</div>
+<div id="themePill">Spécialiste : Discussion libre - Clique pour régler</div>
+<div style="display:flex;gap:6px;justify-content:center"><button id="btnWeb" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:8px 14px;border-radius:20px">🔎 Vérifier sur le web</button><button id="btnDreamHome" type="button" style="background:#ff6a00;color:#fff;border:none;padding:8px 14px;border-radius:20px">✨ Rêver avec DreamWeaver</button></div>
 <div class="comm"><button class="active" id="btnFeed" type="button">🌍 Feed</button><button id="btnPoser" type="button">❓ Poser</button><button id="btnAstuces" type="button">💡 Astuces</button><button id="btnTop" type="button">🏆 Top</button><button id="btnMemoire" type="button">🧠 Mémoire</button></div>
 <div id="salonRow"></div>
 <div id="feed"></div>
-<div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>Clique sur la pastille On est dans pour régler le thème.</div>
+<div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>ADRYNX devient spécialiste du thème, pas juste un thème affiché.</div>
 </div>
 <div id="chatView">
 <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px"><b>Tchat ADRYNX</b><button id="btnBackHome" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:6px 12px;border-radius:20px">← Accueil</button></div>
-<div id="themePillChat">On est dans : Discussion libre - Clique pour régler</div>
+<div id="themePillChat">Spécialiste : Discussion libre - Clique pour régler</div>
 <div id="chat"><div class="msg assistant">Chef, ADRYNX V16 Pro est prêt 🔥 Chat en bas, Vocal 🎤, Orbe vivant, Settings pro. Teste le micro 🎤</div></div>
 </div>
 <div class="input"><input id="q" placeholder="Parle à ADRYNX..." autocomplete="off" enterkeyhint="send"><button id="micBtn" type="button">🎤</button><button id="sendBtn" type="button">➤</button></div>
@@ -102,15 +108,31 @@
 </div>
 <div id="themeChoice">
 <div class="themeBox">
-<h3>Régler le thème - On est dans :</h3>
-<p style="font-size:0.82rem;opacity:0.8">Choisis le thème de ta conversation actuelle. Ce n'est pas ton métier, c'est le sujet dont tu parles.</p>
+<h3>Régler le Spécialiste - On est dans :</h3>
+<p style="font-size:0.82rem;opacity:0.8">Choisis le spécialiste. Ce n'est pas ton métier, c'est le sujet. Tout le cerveau de ADRYNX change.</p>
 <div class="themeGrid" id="themeGrid"></div>
-<label style="font-size:0.82rem;opacity:0.8">Ou écris ton propre thème :</label>
+<label style="font-size:0.82rem;opacity:0.8">Ou écris ton propre spécialiste :</label>
 <input id="themeCustom" class="poserInput" placeholder="Ex : Réseaux, Musique, Agriculture...">
 <div class="poserRow">
 <button id="themeCancel" class="poserBtn poserCancel" type="button">Annuler</button>
 <button id="themeOk" class="poserBtn poserPublish" type="button">Valider</button>
 </div>
+</div>
+</div>
+<div id="dreamPanel">
+<div class="dreamBox">
+<h3>✨ DreamWeaver - Pense, ADRYNX crée</h3>
+<p style="font-size:0.82rem;opacity:0.8">Décris ton rêve. ADRYNX devient spécialiste Création, il te fait une image, une description, et 3 choix pour continuer.</p>
+<div class="dreamCard" id="dreamCard">Exemple : Une maison solaire à Brazzaville, calme, avec des arbres, pour ma famille. Ou : Mon business de sacs qui grandit, avec une boutique et des clients heureux.</div>
+<input id="dreamInput" class="poserInput" placeholder="Décris ton rêve ici, chef...">
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="dreamCreate" class="memBtn memOui" type="button">Créer mon rêve</button>
+<button id="dreamBigger" class="memBtn memNon" type="button">Rendre plus grand</button>
+<button id="dreamDetail" class="memBtn memNon" type="button">Montrer l'intérieur</button>
+<button id="dreamSave" class="memBtn memOui" type="button">Garder en mémoire</button>
+<button id="dreamClose" class="memBtn memNon" type="button">Fermer</button>
+</div>
+<div id="dreamResult" style="margin-top:10px"></div>
 </div>
 </div>
 <div id="poserModal">
@@ -177,6 +199,7 @@ let themeActuel='Discussion libre';
 let themeChoisi='Discussion libre';
 let salonsDynamiques=[];
 let derniereSynthese='';
+let dernierReve='';
 const uid=localStorage.userId||(localStorage.userId='user'+Math.random().toString(36).slice(2,6));
 const dollar=id=>document.getElementById(id);
 function renderMsg(el, text){
@@ -193,6 +216,7 @@ function devinerTheme(texte){
   let aOperateur=/[+\-*/^=]/.test(bas);
   let aMotMaths=bas.includes('combien')||bas.includes('calcul')||bas.includes('résoudre')||bas.includes('resoudre')||bas.includes('équation')||bas.includes('equation')||bas.includes('racine')||bas.includes('pourcentage')||bas.includes('fraction')||bas.includes('plus')||bas.includes('moins')||bas.includes('fois')||bas.includes('divisé')||bas.includes('divise')||bas.includes('multipli')||bas.includes('somme')||bas.includes('produit')||bas.includes('moyenne');
   if((aChiffre&&aOperateur)||aMotMaths) return 'Mathématiques';
+  if(bas.includes('rêve')||bas.includes('reve')||bas.includes('imagine')||bas.includes('dream')||bas.includes('monde idéal')||bas.includes('créer un monde')) return 'DreamWeaver';
   if(bas.includes('code')||bas.includes('python')||bas.includes('javascript')||bas.includes('bug')||bas.includes('fonction')||bas.includes('html')||bas.includes('css')||bas.includes('java')||bas.includes('erreur')||bas.includes('ccna')||bas.includes('réseau')||bas.includes('reseau')||bas.includes('routeur')||bas.includes('cisco')||bas.includes('adresse ip')||bas.includes('switch')||bas.includes('programme')) return 'Code et Réseaux';
   if(bas.includes('vendre')||bas.includes('vente')||bas.includes('prix')||bas.includes('whatsapp')||bas.includes('client')||bas.includes('bénéfice')||bas.includes('benefice')||bas.includes('stock')||bas.includes('business')||bas.includes('commerce')||bas.includes('marché')||bas.includes('marche')) return 'Vente à Brazzaville';
   if(bas.includes('école')||bas.includes('ecole')||bas.includes('examen')||bas.includes('devoir')||bas.includes('cours')||bas.includes('prof')||bas.includes('leçon')||bas.includes('lecon')||bas.includes('étude')||bas.includes('etude')||bas.includes('université')||bas.includes('universite')) return 'École';
@@ -204,15 +228,24 @@ function devinerTheme(texte){
   if(bas.includes('amour')||bas.includes('couple')||bas.includes('famille')||bas.includes('ami')||bas.includes('relation')) return 'Vie et Relations';
   return themeActuel;
 }
+function methodeSpecialiste(theme){
+  if(theme==='Mathématiques') return 'Méthode : étapes, calcul, vérification. Je ne donne jamais juste la réponse, je montre comment, puis je vérifie.';
+  if(theme==='Code et Réseaux') return 'Méthode : où est le bug, correction, test pour vérifier. Je donne du code qui marche, pas juste une idée.';
+  if(theme==='Vente à Brazzaville') return 'Méthode : prix, message WhatsApp prêt, action pour demain. Je donne du concret pour Brazzaville.';
+  if(theme==='DreamWeaver') return 'Méthode : je transforme ta pensée en image, en monde, en actions. Je crée, puis je propose 3 choix pour continuer.';
+  if(theme==='École') return 'Méthode : explication simple, exemple, petit exercice pour vérifier que tu as compris.';
+  return 'Méthode : spécialiste du thème, réponse vérifiable, action concrète, pas de blabla.';
+}
 function majTheme(nouveau){
   if(!nouveau) return;
   themeActuel=nouveau;
-  dollar('themePill').textContent='On est dans : '+nouveau+' - Clique pour régler';
-  dollar('themePillChat').textContent='On est dans : '+nouveau+' - Clique pour régler';
+  dollar('themePill').textContent='Spécialiste : '+nouveau+' - Clique pour régler';
+  dollar('themePillChat').textContent='Spécialiste : '+nouveau+' - Clique pour régler';
   if(nouveau==='Code et Réseaux') mode='codeur';
   else if(nouveau==='Vente à Brazzaville') mode='vendeur';
   else if(nouveau==='École') mode='etudiant';
   else if(nouveau==='Image') mode='image';
+  else if(nouveau==='DreamWeaver') mode='dream';
   else mode='general';
 }
 function ajouterSalon(nom){
@@ -225,7 +258,7 @@ function ajouterSalon(nom){
   dollar('salonRow').appendChild(c);
 }
 function construireThemeGrid(){
-  let liste=['Discussion libre','Mathématiques','Code et Réseaux','Vente à Brazzaville','École','Musique','Agriculture','Santé','Image','Sport','Vie et Relations'];
+  let liste=['Discussion libre','Mathématiques','Code et Réseaux','Vente à Brazzaville','École','Musique','Agriculture','Santé','Image','Sport','Vie et Relations','DreamWeaver'];
   dollar('themeGrid').innerHTML='';
   liste.forEach(nom=>{
     let b=document.createElement('button');
@@ -253,7 +286,58 @@ dollar('themeOk').addEventListener('click',()=>{
   majTheme(finalTheme);
   ajouterSalon(finalTheme);
   fermerTheme();
-  addMsg('Ok chef, on règle le thème : On est dans : '+finalTheme,'assistant');
+  addMsg('Ok chef, on passe en Spécialiste : '+finalTheme+'. '+methodeSpecialiste(finalTheme),'assistant');
+});
+function ouvrirDream(){
+  majTheme('DreamWeaver');
+  dollar('dreamPanel').classList.add('show');
+}
+function fermerDream(){ dollar('dreamPanel').classList.remove('show'); }
+dollar('btnDreamTop').addEventListener('click',ouvrirDream);
+dollar('btnDreamHome').addEventListener('click',ouvrirDream);
+dollar('dreamClose').addEventListener('click',fermerDream);
+dollar('dreamPanel').addEventListener('click',e=>{ if(e.target.id==='dreamPanel') fermerDream(); });
+dollar('dreamCreate').addEventListener('click',async()=>{
+  let txt=dollar('dreamInput').value.trim();
+  if(!txt){ alert('Chef, décris d abord ton rêve.'); return; }
+  dernierReve=txt;
+  dollar('dreamResult').innerHTML='<div class="dreamCard">Je crée ton rêve : '+txt+'. ADRYNX spécialiste Création travaille... Je te fais une image, une description, et 3 choix.</div>';
+  try{
+    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'DreamWeaver, crée ce rêve : '+txt+' . Fais une description immersive, puis propose 3 choix : Rendre plus grand, Montrer l intérieur, Garder en mémoire.',userId:uid,mode:'dream',theme:'DreamWeaver'})});
+    let j=await r.json();
+    let rep=j.reponse||j.response||j.answer||'';
+    if(rep){ renderMsg(dollar('dreamResult'),rep); }
+  }catch(e){}
+  showChat();
+  addMsg('DreamWeaver, crée ce rêve : '+txt,'user');
+  addMsg('Je crée ton rêve chef, regarde le panneau DreamWeaver, je te propose 3 choix pour continuer.','assistant');
+});
+dollar('dreamBigger').addEventListener('click',()=>{
+  if(!dernierReve){ alert('Chef, crée d abord un rêve.'); return; }
+  dollar('dreamInput').value=dernierReve+' , en plus grand, plus beau, plus mondial';
+  dollar('dreamCreate').click();
+});
+dollar('dreamDetail').addEventListener('click',()=>{
+  if(!dernierReve){ alert('Chef, crée d abord un rêve.'); return; }
+  dollar('dreamInput').value=dernierReve+' , montre moi l intérieur en détail';
+  dollar('dreamCreate').click();
+});
+dollar('dreamSave').addEventListener('click',async()=>{
+  if(!dernierReve) return;
+  try{ await fetch('/api/memoire/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,texte:'Mon rêve DreamWeaver : '+dernierReve})}); }catch(e){}
+  alert('Chef, ton rêve est gardé en mémoire. Tu pourras le retrouver dans Mémoire.');
+});
+dollar('btnWeb').addEventListener('click',async()=>{
+  let q=dollar('q').value.trim()||'Vérifie la dernière info sur : '+themeActuel;
+  showChat();
+  let load=addMsg('Je vérifie sur le web, je compare plusieurs sources, je ne t invente rien...','assistant');
+  try{
+    let r=await fetch('/api/web/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,query:q,theme:themeActuel})});
+    let j=await r.json();
+    let rep=j.reponse||j.response||j.answer||j.synthese||'';
+    if(rep) renderMsg(load,rep);
+    else load.textContent='Chef, je n ai pas pu vérifier en live pour le moment. C est l étape API Recherche Vivante qu on va activer juste après. Je ne t invente rien, je te donne ce que j ai en mémoire.';
+  }catch(e){ load.textContent='Chef, la vérification web n est pas encore active côté serveur. On l active dans l étape API. Je ne t invente rien.'; }
 });
 document.querySelectorAll('[data-orb]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-orb]').forEach(x=>x.classList.remove('active'));b.classList.add('active');let o=dollar('orb-phoenix');if(b.dataset.orb==='calm'){o.textContent='💙';o.style.filter='drop-shadow(0 0 20px #00bfff)';}else if(b.dataset.orb==='clarity'){o.textContent='💜';o.style.filter='drop-shadow(0 0 20px #a855f7)';}else if(b.dataset.orb==='energy'){o.textContent='⚡';o.style.filter='drop-shadow(0 0 20px #facc15)';}else{o.textContent='🌀';o.style.filter='drop-shadow(0 0 20px #ff6a00)';}dollar('orb-status').textContent='Mode '+b.dataset.orb+' activé';}));
 document.querySelectorAll('.accent-btn').forEach(b=>b.addEventListener('click',()=>{saveS();}));
@@ -277,9 +361,9 @@ async function send(){
   sending=true;
   dollar('sendBtn').disabled=true;
   addMsg(t,'user');
-  let load=addMsg('ADRYNX réfléchit...','assistant');
+  let load=addMsg('ADRYNX réfléchit en mode Spécialiste : '+themeActuel+'...','assistant');
   try{
-    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,userId:uid,mode,theme:themeActuel})});
+    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,userId:uid,mode,theme:themeActuel,specialiste:true,checklist:'comprendre besoin, réponse vérifiable, action concrète, pas d invention'})});
     let txt=await r.text();
     let j={};
     try{ j=JSON.parse(txt); }catch(e){ j={}; }
