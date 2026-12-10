@@ -18,7 +18,8 @@
 .comm::-webkit-scrollbar{display:none}
 .comm button{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.08);color:#fff;font-size:0.8rem;white-space:nowrap}
 .comm button.active{background:rgba(255,106,0,0.28);border-color:#ff6a00}
-#themePill{text-align:center;font-size:0.82rem;color:#ff8c32;background:rgba(255,106,0,0.12);border:1px solid rgba(255,106,0,0.3);padding:6px 10px;border-radius:20px;margin:4px 0}
+#themePill{text-align:center;font-size:0.82rem;color:#ff8c32;background:rgba(255,106,0,0.12);border:1px solid rgba(255,106,0,0.3);padding:8px 10px;border-radius:20px;margin:4px 0;cursor:pointer}
+#themePill:active{transform:scale(0.98)}
 #salonRow{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .salonChip{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,106,0,0.4);background:rgba(255,106,0,0.15);color:#fff;font-size:0.78rem;white-space:nowrap}
 #feed{max-height:26vh;overflow-y:auto;background:rgba(0,0,0,0.7);border-radius:12px;display:none;border:1px solid rgba(255,106,0,0.2);margin:4px 0}
@@ -61,6 +62,12 @@
 .memOui{background:#ff6a00;color:#fff}
 .memNon{background:rgba(255,255,255,0.1);color:#fff}
 .memDanger{background:#e60000;color:#fff}
+#themeChoice{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:40;display:none;align-items:flex-end;justify-content:center}
+#themeChoice.show{display:flex}
+.themeBox{width:100%;max-width:780px;background:#111;border:1px solid rgba(255,106,0,0.4);border-top-left-radius:22px;border-top-right-radius:22px;padding:16px;padding-bottom:24px}
+.themeGrid{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.themeOpt{padding:10px 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff}
+.themeOpt.active{background:rgba(255,106,0,0.35);border-color:#ff6a00}
 </style></head>
 <body>
 <video id="bg" autoplay muted loop playsinline><source src="/orb.mp4"></video>
@@ -79,19 +86,32 @@
     <button class="orb-btn" data-orb="energy" type="button">⚡ Energy</button>
   </div>
 </div>
-<div id="themePill">On est dans : Discussion libre</div>
+<div id="themePill">On est dans : Discussion libre - Clique pour régler</div>
 <div class="comm"><button class="active" id="btnFeed" type="button">🌍 Feed</button><button id="btnPoser" type="button">❓ Poser</button><button id="btnAstuces" type="button">💡 Astuces</button><button id="btnTop" type="button">🏆 Top</button><button id="btnMemoire" type="button">🧠 Mémoire</button></div>
 <div id="salonRow"></div>
 <div id="feed"></div>
-<div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>Le thème se détecte tout seul, à partir de ta conversation.</div>
+<div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>Clique sur la pastille On est dans pour régler le thème.</div>
 </div>
 <div id="chatView">
 <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px"><b>Tchat ADRYNX</b><button id="btnBackHome" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:6px 12px;border-radius:20px">← Accueil</button></div>
-<div id="themePillChat">On est dans : Discussion libre</div>
+<div id="themePillChat">On est dans : Discussion libre - Clique pour régler</div>
 <div id="chat"><div class="msg assistant">Chef, ADRYNX V16 Pro est prêt 🔥 Chat en bas, Vocal 🎤, Orbe vivant, Settings pro. Teste le micro 🎤</div></div>
 </div>
 <div class="input"><input id="q" placeholder="Parle à ADRYNX..." autocomplete="off" enterkeyhint="send"><button id="micBtn" type="button">🎤</button><button id="sendBtn" type="button">➤</button></div>
 <input type="file" id="pdfInput" accept=".pdf" style="display:none">
+</div>
+<div id="themeChoice">
+<div class="themeBox">
+<h3>Régler le thème - On est dans :</h3>
+<p style="font-size:0.82rem;opacity:0.8">Choisis le thème de ta conversation actuelle. Ce n'est pas ton métier, c'est le sujet dont tu parles.</p>
+<div class="themeGrid" id="themeGrid"></div>
+<label style="font-size:0.82rem;opacity:0.8">Ou écris ton propre thème :</label>
+<input id="themeCustom" class="poserInput" placeholder="Ex : Réseaux, Musique, Agriculture...">
+<div class="poserRow">
+<button id="themeCancel" class="poserBtn poserCancel" type="button">Annuler</button>
+<button id="themeOk" class="poserBtn poserPublish" type="button">Valider</button>
+</div>
+</div>
 </div>
 <div id="poserModal">
 <div class="poserBox">
@@ -154,6 +174,7 @@
 let mode='general';
 let sending=false;
 let themeActuel='Discussion libre';
+let themeChoisi='Discussion libre';
 let salonsDynamiques=[];
 let derniereSynthese='';
 const uid=localStorage.userId||(localStorage.userId='user'+Math.random().toString(36).slice(2,6));
@@ -168,22 +189,27 @@ function showHome(){ dollar('homeView').style.display='flex'; dollar('chatView')
 function addMsg(t,qui){let d=document.createElement('div');d.className='msg '+qui;renderMsg(d,t);dollar('chat').appendChild(d);dollar('chat').scrollTop=dollar('chat').scrollHeight;return d;}
 function devinerTheme(texte){
   let bas=String(texte||'').toLowerCase();
-  if(bas.includes('1 plus 1')||bas.includes('maths')||bas.includes('mathématique')||bas.includes('calcul')||bas.includes('équation')) return 'Mathématiques';
-  if(bas.includes('code')||bas.includes('python')||bas.includes('javascript')||bas.includes('bug')||bas.includes('fonction')||bas.includes('html')) return 'Code';
-  if(bas.includes('vendre')||bas.includes('vente')||bas.includes('prix')||bas.includes('whatsapp')||bas.includes('client')) return 'Vente à Brazzaville';
-  if(bas.includes('école')||bas.includes('ecole')||bas.includes('examen')||bas.includes('devoir')||bas.includes('cours')) return 'École';
-  if(bas.includes('musique')||bas.includes('chanson')||bas.includes('rap')) return 'Musique';
-  if(bas.includes('agriculture')||bas.includes('champ')||bas.includes('manioc')) return 'Agriculture';
-  if(bas.includes('santé')||bas.includes('sante')||bas.includes('maladie')||bas.includes('médecin')) return 'Santé';
-  if(bas.includes('photo')||bas.includes('image')||bas.includes('dessin')) return 'Image';
+  let aChiffre=/[0-9]/.test(bas);
+  let aOperateur=/[+\-*/^=]/.test(bas);
+  let aMotMaths=bas.includes('combien')||bas.includes('calcul')||bas.includes('résoudre')||bas.includes('resoudre')||bas.includes('équation')||bas.includes('equation')||bas.includes('racine')||bas.includes('pourcentage')||bas.includes('fraction')||bas.includes('plus')||bas.includes('moins')||bas.includes('fois')||bas.includes('divisé')||bas.includes('divise')||bas.includes('multipli')||bas.includes('somme')||bas.includes('produit')||bas.includes('moyenne');
+  if((aChiffre&&aOperateur)||aMotMaths) return 'Mathématiques';
+  if(bas.includes('code')||bas.includes('python')||bas.includes('javascript')||bas.includes('bug')||bas.includes('fonction')||bas.includes('html')||bas.includes('css')||bas.includes('java')||bas.includes('erreur')||bas.includes('ccna')||bas.includes('réseau')||bas.includes('reseau')||bas.includes('routeur')||bas.includes('cisco')||bas.includes('adresse ip')||bas.includes('switch')||bas.includes('programme')) return 'Code et Réseaux';
+  if(bas.includes('vendre')||bas.includes('vente')||bas.includes('prix')||bas.includes('whatsapp')||bas.includes('client')||bas.includes('bénéfice')||bas.includes('benefice')||bas.includes('stock')||bas.includes('business')||bas.includes('commerce')||bas.includes('marché')||bas.includes('marche')) return 'Vente à Brazzaville';
+  if(bas.includes('école')||bas.includes('ecole')||bas.includes('examen')||bas.includes('devoir')||bas.includes('cours')||bas.includes('prof')||bas.includes('leçon')||bas.includes('lecon')||bas.includes('étude')||bas.includes('etude')||bas.includes('université')||bas.includes('universite')) return 'École';
+  if(bas.includes('musique')||bas.includes('chanson')||bas.includes('rap')||bas.includes('beat')||bas.includes('studio')||bas.includes('chant')) return 'Musique';
+  if(bas.includes('agriculture')||bas.includes('champ')||bas.includes('manioc')||bas.includes('culture')||bas.includes('récolte')||bas.includes('recolte')||bas.includes('ferme')) return 'Agriculture';
+  if(bas.includes('santé')||bas.includes('sante')||bas.includes('maladie')||bas.includes('médecin')||bas.includes('medecin')||bas.includes('fièvre')||bas.includes('fievre')||bas.includes('hôpital')||bas.includes('hopital')||bas.includes('symptôme')) return 'Santé';
+  if(bas.includes('photo')||bas.includes('image')||bas.includes('dessin')||bas.includes('génère')||bas.includes('genere')||bas.includes('crée une image')||bas.includes('dessine')) return 'Image';
+  if(bas.includes('sport')||bas.includes('football')||bas.includes('basket')||bas.includes('match')||bas.includes('entraînement')) return 'Sport';
+  if(bas.includes('amour')||bas.includes('couple')||bas.includes('famille')||bas.includes('ami')||bas.includes('relation')) return 'Vie et Relations';
   return themeActuel;
 }
 function majTheme(nouveau){
   if(!nouveau) return;
   themeActuel=nouveau;
-  dollar('themePill').textContent='On est dans : '+nouveau;
-  dollar('themePillChat').textContent='On est dans : '+nouveau;
-  if(nouveau==='Code') mode='codeur';
+  dollar('themePill').textContent='On est dans : '+nouveau+' - Clique pour régler';
+  dollar('themePillChat').textContent='On est dans : '+nouveau+' - Clique pour régler';
+  if(nouveau==='Code et Réseaux') mode='codeur';
   else if(nouveau==='Vente à Brazzaville') mode='vendeur';
   else if(nouveau==='École') mode='etudiant';
   else if(nouveau==='Image') mode='image';
@@ -198,6 +224,37 @@ function ajouterSalon(nom){
   c.textContent=nom;
   dollar('salonRow').appendChild(c);
 }
+function construireThemeGrid(){
+  let liste=['Discussion libre','Mathématiques','Code et Réseaux','Vente à Brazzaville','École','Musique','Agriculture','Santé','Image','Sport','Vie et Relations'];
+  dollar('themeGrid').innerHTML='';
+  liste.forEach(nom=>{
+    let b=document.createElement('button');
+    b.type='button';
+    b.className='themeOpt'+(nom===themeActuel?' active':'');
+    b.textContent=nom;
+    b.addEventListener('click',()=>{ themeChoisi=nom; document.querySelectorAll('.themeOpt').forEach(x=>x.classList.remove('active')); b.classList.add('active'); dollar('themeCustom').value=''; });
+    dollar('themeGrid').appendChild(b);
+  });
+}
+function ouvrirTheme(){
+  themeChoisi=themeActuel;
+  dollar('themeCustom').value='';
+  construireThemeGrid();
+  dollar('themeChoice').classList.add('show');
+}
+function fermerTheme(){ dollar('themeChoice').classList.remove('show'); }
+dollar('themePill').addEventListener('click',ouvrirTheme);
+dollar('themePillChat').addEventListener('click',ouvrirTheme);
+dollar('themeCancel').addEventListener('click',fermerTheme);
+dollar('themeChoice').addEventListener('click',e=>{ if(e.target.id==='themeChoice') fermerTheme(); });
+dollar('themeOk').addEventListener('click',()=>{
+  let custom=dollar('themeCustom').value.trim();
+  let finalTheme=custom||themeChoisi||themeActuel;
+  majTheme(finalTheme);
+  ajouterSalon(finalTheme);
+  fermerTheme();
+  addMsg('Ok chef, on règle le thème : On est dans : '+finalTheme,'assistant');
+});
 document.querySelectorAll('[data-orb]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-orb]').forEach(x=>x.classList.remove('active'));b.classList.add('active');let o=dollar('orb-phoenix');if(b.dataset.orb==='calm'){o.textContent='💙';o.style.filter='drop-shadow(0 0 20px #00bfff)';}else if(b.dataset.orb==='clarity'){o.textContent='💜';o.style.filter='drop-shadow(0 0 20px #a855f7)';}else if(b.dataset.orb==='energy'){o.textContent='⚡';o.style.filter='drop-shadow(0 0 20px #facc15)';}else{o.textContent='🌀';o.style.filter='drop-shadow(0 0 20px #ff6a00)';}dollar('orb-status').textContent='Mode '+b.dataset.orb+' activé';}));
 document.querySelectorAll('.accent-btn').forEach(b=>b.addEventListener('click',()=>{saveS();}));
 dollar('btnSettingsTop').addEventListener('click',()=>{dollar('settings').classList.add('open');loadSettings();});
@@ -247,7 +304,28 @@ function speak(text){try{window.speechSynthesis.cancel();let clean=String(text||
 let recognition=null,isListening=false;
 function startMic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ton navigateur ne supporte pas le vocal. Utilise Chrome sur Android, en HTTPS.');return;}if(isListening){if(recognition)recognition.stop();return;}if(!recognition){recognition=new SR();recognition.lang='fr-FR';recognition.interimResults=false;recognition.continuous=false;recognition.onresult=async(e)=>{let texte=e.results[0][0].transcript;dollar('q').value=texte;let rep=await send();if(rep)speak(rep);};recognition.onerror=(e)=>{isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';if(e.error==='not-allowed')alert('Chef, autorise le micro dans Chrome : cadenas en haut > Autoriser le micro.');};recognition.onend=()=>{isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';dollar('q').placeholder='Parle à ADRYNX...';};}try{recognition.start();isListening=true;dollar('micBtn').classList.add('mic-btn-listening');dollar('micBtn').textContent='🔴';dollar('q').placeholder='Je t\'écoute... parle chef...';dollar('orb-status').textContent='Je t\'écoute...';}catch(e){isListening=false;}}
 dollar('micBtn').addEventListener('click',startMic);
-dollar('pdfInput').addEventListener('change',async(e)=>{let file=e.target.files[0];if(!file)return;showChat();addMsg('📄 PDF envoyé : '+file.name+' - Je lis...','user');let load=addMsg('Je lis ton PDF...','assistant');try{let fd=new FormData();fd.append('file',file);let r=await fetch('/api/upload-pdf',{method:'POST',body:fd});let j=await r.json();renderMsg(load, j.reponse||'PDF reçu, mais pas de réponse du serveur.');speak(load.textContent);}catch(err){load.textContent='Chef, l\'envoi du PDF a échoué.';}e.target.value='';});
+dollar('pdfInput').addEventListener('change',async(e)=>{
+let file=e.target.files[0];if(!file)return;showChat();
+addMsg('📄 PDF envoyé : '+file.name+' - Je lis...','user');
+let load=addMsg('Je lis ton PDF, je fais la synthèse...','assistant');
+majTheme(devinerTheme(file.name));
+try{
+let fd=new FormData();fd.append('file',file);fd.append('userId',uid);fd.append('theme',themeActuel);
+let r=await fetch('/api/upload-pdf',{method:'POST',body:fd});
+let txt=await r.text();
+let j={};
+try{ j=JSON.parse(txt); }catch(e){ j={}; }
+let rep=j.reponse||j.response||j.answer||j.resume||'';
+if(!rep){
+load.textContent='Chef, j ai bien reçu ton PDF, mais le serveur n a pas encore renvoyé la synthèse. C est l étape API qu on va corriger juste après. Je l ai quand même rangé dans le thème : '+themeActuel+'. Renvoie le moi après la correction API, je te fais la synthèse complète.';
+}else{
+renderMsg(load,rep);
+majTheme(devinerTheme(rep));
+speak(load.textContent);
+}
+}catch(err){load.textContent='Chef, l envoi du PDF a échoué. Vérifie ta connexion et réessaie.';}
+e.target.value='';
+});
 async function loadFeed(){let f=dollar('feed');f.style.display=f.style.display=='block'?'none':'block';if(f.style.display=='none')return;f.innerHTML='Chargement...';try{let r=await fetch('/api/community/feed').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;border-bottom:1px solid rgba(255,255,255,0.08)"><b>${x.uid}</b> <small>${x.time}</small><br>${x.q}<br><small style="color:#ff8c32">${x.r}</small></div>`).join('')||'Sois le premier!';}catch(e){f.innerHTML='Feed indisponible pour le moment.';}}
 dollar('btnFeed').addEventListener('click',loadFeed);
 function ouvrirPoser(){
