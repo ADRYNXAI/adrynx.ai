@@ -32,20 +32,116 @@ class PhoenixPrime:
         self.groq = Groq(**{"api" + chr(95) + "key": groqKey}) if groqKey else None
         self.openrouter = OpenAI(**{"api" + chr(95) + "key": openrouterKey, "base" + chr(95) + "url": "https://openrouter.ai/api/v1"}) if openrouterKey else None
         self.initDb()
-        print("ADRYNX INIT V2.9: GROQ branche, RAM plus ROM par utilisateur")
+        self.init_admin_tables()
+        print("ADRYNX INIT V3.0 CROISSANCE: GROQ branche, RAM plus ROM par utilisateur, ADMIN pret 500 vers 1000+")
     def initDb(self):
         try:
             con = sqlite3.connect(dbPath, timeout=10)
+            con.execute("PRAGMA journal_mode=WAL")
+            con.execute("PRAGMA synchronous=NORMAL")
             con.execute("CREATE TABLE IF NOT EXISTS memoire (id INTEGER PRIMARY KEY, userId TEXT, role TEXT, content TEXT, timestamp REAL)")
             con.execute("CREATE TABLE IF NOT EXISTS memoireLongue (userId TEXT, fait TEXT, valeur TEXT, date TEXT)")
+            con.execute("CREATE INDEX IF NOT EXISTS idx_memoire_user ON memoire(userId, id)")
+            con.execute("CREATE INDEX IF NOT EXISTS idx_rom_user ON memoireLongue(userId, fait)")
             con.commit()
             con.close()
         except Exception as e:
             print("DB FAIL")
-    def save(self, role, content, userId="anon"):
+    def init_admin_tables(self):
         try:
             con = sqlite3.connect(dbPath, timeout=10)
+            con.execute("PRAGMA journal_mode=WAL")
+            con.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, tel TEXT, date TEXT, premium INTEGER DEFAULT 0, unlimited INTEGER DEFAULT 0, banned INTEGER DEFAULT 0, messages INTEGER DEFAULT 0, images INTEGER DEFAULT 0)")
+            con.execute("CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, user_id TEXT, tel TEXT, ref TEXT, amount TEXT, date TEXT, status TEXT DEFAULT 'pending')")
+            con.execute("CREATE INDEX IF NOT EXISTS idx_users_premium ON users(premium)")
+            con.execute("CREATE INDEX IF NOT EXISTS idx_tx_status ON transactions(status)")
+            con.commit()
+            con.close()
+        except:
+            print("ADMIN DB FAIL")
+    def ensure_user(self, user_id, tel=""):
+        try:
+            con = sqlite3.connect(dbPath, timeout=10)
+            cur = con.execute("SELECT id FROM users WHERE id=?", (user_id,))
+            if not cur.fetchone():
+                con.execute("INSERT INTO users (id, tel, date, premium, unlimited, banned, messages, images) VALUES (?,?,?,?,0,0,0,0)", (user_id, tel, time.strftime("%Y-%m-%d %H:%M")))
+            con.commit()
+            con.close()
+        except:
+            pass
+    def get_admin_data(self):
+        try:
+            con = sqlite3.connect(dbPath, timeout=10)
+            con.row_factory = sqlite3.Row
+            users = [dict(r) for r in con.execute("SELECT * FROM users ORDER BY date DESC").fetchall()]
+            txs = [dict(r) for r in con.execute("SELECT * FROM transactions WHERE status='pending' ORDER BY date DESC").fetchall()]
+            validated = [dict(r) for r in con.execute("SELECT * FROM transactions WHERE status='validated' ORDER BY date DESC LIMIT 200").fetchall()]
+            con.close()
+            for u in users:
+                u["premium"] = bool(u.get("premium"))
+                u["unlimited"] = bool(u.get("unlimited"))
+            return {"users": users, "transactions": txs, "validated": validated}
+        except:
+            return {"users": [], "transactions": [], "validated": []}
+    def admin_user_action(self, user_id, action):
+        try:
+            con = sqlite3.connect(dbPath, timeout=10)
+            if action == "premium":
+                con.execute("UPDATE users SET premium=1 WHERE id=?", (user_id,))
+            elif action == "remove_premium":
+                con.execute("UPDATE users SET premium=0 WHERE id=?", (user_id,))
+            elif action == "unlimited":
+                con.execute("UPDATE users SET unlimited=1 WHERE id=?", (user_id,))
+            elif action == "remove_unlimited":
+                con.execute("UPDATE users SET unlimited=0 WHERE id=?", (user_id,))
+            elif action == "ban":
+                con.execute("UPDATE users SET banned=1 WHERE id=?", (user_id,))
+            elif action == "delete":
+                con.execute("DELETE FROM users WHERE id=?", (user_id,))
+                con.execute("DELETE FROM memoire WHERE userId=?", (user_id,))
+                con.execute("DELETE FROM memoireLongue WHERE userId=?", (user_id,))
+            con.commit()
+            con.close()
+            return True
+        except:
+            return False
+    def admin_validate(self, tx_id):
+        try:
+            con = sqlite3.connect(dbPath, timeout=10)
+            con.execute("UPDATE transactions SET status='validated' WHERE id=?", (tx_id,))
+            con.commit()
+            con.close()
+            return True
+        except:
+            return False
+    def admin_reject(self, tx_id):
+        try:
+            con = sqlite3.connect(dbPath, timeout=10)
+            con.execute("UPDATE transactions SET status='rejected' WHERE id=?", (tx_id,))
+            con.commit()
+            con.close()
+            return True
+        except:
+            return False
+    def add_transaction(self, tx_id, user_id, tel, ref, amount="1000F"):
+        try:
+            con = sqlite3.connect(dbPath, timeout=10)
+            con.execute("INSERT OR IGNORE INTO transactions (id, user_id, tel, ref, amount, date, status) VALUES (?,?,?,?,?,?, 'pending')", (tx_id, user_id, tel, ref, amount, time.strftime("%Y-%m-%d %H:%M")))
+            con.commit()
+            con.close()
+            return True
+        except:
+            return False
+    def save(self, role, content, userId="anon"):
+        try:
+            self.ensure_user(userId)
+            con = sqlite3.connect(dbPath, timeout=10)
             con.execute("INSERT INTO memoire (userId,role,content,timestamp) VALUES (?,?,?,?)", (userId, role, content, time.time()))
+            if role == "user":
+                con.execute("UPDATE users SET messages=messages+1 WHERE id=?", (userId,))
+            con.commit()
+            # Nettoyage croissance : on garde 200 derniers messages par utilisateur, pas de suppression totale
+            con.execute("DELETE FROM memoire WHERE id IN (SELECT id FROM memoire WHERE userId=? ORDER BY id DESC LIMIT -1 OFFSET 200)", (userId,))
             con.commit()
             con.close()
         except:
@@ -71,7 +167,12 @@ class PhoenixPrime:
     def saveRom(self, userId, fait, valeur):
         try:
             con = sqlite3.connect(dbPath, timeout=10)
-            con.execute("INSERT INTO memoireLongue VALUES (?,?,?,?)", (userId, fait, valeur, time.strftime("%Y-%m-%d")))
+            # Croissance : mise a jour si existe deja, sinon insertion, pas de doublon
+            cur = con.execute("SELECT rowid FROM memoireLongue WHERE userId=? AND fait=?", (userId, fait))
+            if cur.fetchone():
+                con.execute("UPDATE memoireLongue SET valeur=?, date=? WHERE userId=? AND fait=?", (valeur, time.strftime("%Y-%m-%d"), userId, fait))
+            else:
+                con.execute("INSERT INTO memoireLongue VALUES (?,?,?,?)", (userId, fait, valeur, time.strftime("%Y-%m-%d")))
             con.commit()
             con.close()
         except:
@@ -171,7 +272,8 @@ class PhoenixPrime:
         cleMax = "max" + chr(95) + "tokens"
         if self.groq:
             for m in modelsToTry:
-                if isPremium and ("gpt-4o" in m or "claude" in m or "gemini" in m):
+                # CROISSANCE CORRIGEE : premium peut utiliser les modeles premium, gratuit reste sur gratuits
+                if not isPremium and ("gpt-4o" in m or "claude" in m or "gemini" in m):
                     continue
                 try:
                     c = self.groq.chat.completions.create(model=m, messages=messages, temperature=0.7, **{cleMax: 2500})
