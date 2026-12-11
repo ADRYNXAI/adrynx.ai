@@ -73,6 +73,24 @@
 #dreamPanel.show{display:flex}
 .dreamBox{width:100%;max-width:780px;background:#111;border:1px solid rgba(255,106,0,0.4);border-top-left-radius:22px;border-top-right-radius:22px;padding:16px;padding-bottom:24px;max-height:84vh;overflow-y:auto}
 .dreamCard{background:rgba(255,106,0,0.12);border:1px solid rgba(255,106,0,0.3);border-radius:14px;padding:12px;margin:10px 0;font-size:0.92rem;line-height:1.5}
+.feedPanel{position:fixed;inset:0;background:rgba(8,4,2,0.99);z-index:9999;display:none;flex-direction:column;padding:14px}
+.feedPanel.ouvert{display:flex}
+.feedHeader{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;color:#fff;font-size:19px;font-weight:bold}
+.feedClose{background:#ff6a00;color:#fff;border:none;border-radius:999px;padding:8px 16px;font-size:15px}
+.feedList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:90px}
+.feedCard{background:#1a120b;border:1px solid #ff6a00;border-radius:16px;padding:14px;color:#fff;line-height:1.55;word-break:break-word}
+.feedCard b{color:#ffb066}
+.feedSalon{display:inline-block;background:#ff6a00;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;margin-bottom:8px}
+.feedEmpty{color:#ccc;text-align:center;margin-top:40px}
+.feedActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.feedActionBtn{padding:7px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;font-size:13px}
+.dreamImageBox{margin:10px 0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,106,0,0.4);background:#000}
+.dreamImageBox img{width:100%;display:block}
+.dreamChoices{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dreamChoiceBtn{padding:9px 13px;border-radius:20px;border:1px solid rgba(255,106,0,0.5);background:rgba(255,106,0,0.2);color:#fff;font-size:13px}
+.dreamMondeBox{background:rgba(255,255,255,0.08);border-radius:12px;padding:10px;margin-top:10px;font-size:0.85rem;line-height:1.5}
+.communityBox{background:#111;border:1px solid rgba(255,106,0,0.3);border-radius:14px;padding:12px;margin:10px 0}
+.communityInput{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:12px;padding:10px;margin:6px 0;outline:none}
 </style></head>
 <body>
 <video id="bg" autoplay muted loop playsinline><source src="/orb.mp4"></video>
@@ -81,22 +99,28 @@
 <div id="homeView">
 <div id="orb-wrap"><video id="orb" autoplay muted loop playsinline><source src="/orb.mp4"></video></div>
 <div style="text-align:center;margin:6px auto">
-  <div id="orb-phoenix" class="orb-caramel">🌀</div>
-  <div style="margin-top:8px"><b>Breathing Session</b><br><small id="orb-status">Je t'écoute...</small></div>
-  <button id="btn-breath" type="button" style="background:#ff6a00;color:#fff;border:none;padding:10px 18px;border-radius:20px;margin:8px 0">Start Breathing</button>
-  <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
-    <button class="orb-btn active" data-orb="caramel" type="button">🔥 Caramel Chaud</button>
-    <button class="orb-btn" data-orb="calm" type="button">Calm</button>
-    <button class="orb-btn" data-orb="clarity" type="button">Clarity</button>
-    <button class="orb-btn" data-orb="energy" type="button">⚡ Energy</button>
-  </div>
+<div id="orb-phoenix" class="orb-caramel">🌀</div>
+<div style="margin-top:8px"><b>Breathing Session</b><br><small id="orb-status">Je t'écoute...</small></div>
+<button id="btn-breath" type="button" style="background:#ff6a00;color:#fff;border:none;padding:10px 18px;border-radius:20px;margin:8px 0">Start Breathing</button>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+<button class="orb-btn active" data-orb="caramel" type="button">🔥 Caramel Chaud</button>
+<button class="orb-btn" data-orb="calm" type="button">Calm</button>
+<button class="orb-btn" data-orb="clarity" type="button">Clarity</button>
+<button class="orb-btn" data-orb="energy" type="button">⚡ Energy</button>
+</div>
 </div>
 <div id="themePill">Spécialiste : Discussion libre - Clique pour régler</div>
 <div style="display:flex;gap:6px;justify-content:center"><button id="btnWeb" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:8px 14px;border-radius:20px">🔎 Vérifier sur le web</button><button id="btnDreamHome" type="button" style="background:#ff6a00;color:#fff;border:none;padding:8px 14px;border-radius:20px">✨ Rêver avec DreamWeaver</button></div>
-<div class="comm"><button class="active" id="btnFeed" type="button">🌍 Feed</button><button id="btnPoser" type="button">❓ Poser</button><button id="btnAstuces" type="button">💡 Astuces</button><button id="btnTop" type="button">🏆 Top</button><button id="btnMemoire" type="button">🧠 Mémoire</button></div>
+<div class="comm"><button class="active" id="btnFeed" type="button">🌍 Feed</button><button id="btnPoser" type="button">❓ Poser</button><button id="btnAstuces" type="button">💡 Astuces</button><button id="btnTop" type="button">🏆 Top</button><button id="btnMemoire" type="button">🧠 Mémoire</button><button id="btnCommunaute" type="button">👥 Communauté</button></div>
 <div id="salonRow"></div>
 <div id="feed"></div>
 <div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>ADRYNX devient spécialiste du thème, pas juste un thème affiché.</div>
+<div class="communityBox">
+<b>👥 Communauté V2, en croissance</b><br><small style="opacity:0.8">Pose une question anonyme, elle va dans le Feed, dans le bon salon, sans montrer ton nom.</small>
+<input id="commAnonymeInput" class="communityInput" placeholder="Ta question anonyme pour la communauté...">
+<button id="commAnonymeBtn" type="button" style="background:#ff6a00;color:#fff;border:none;padding:10px 14px;border-radius:20px">Envoyer en anonyme</button>
+<div id="commAnonymeResult" style="font-size:0.85rem;margin-top:8px;opacity:0.9"></div>
+</div>
 </div>
 <div id="chatView">
 <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px"><b>Tchat ADRYNX</b><button id="btnBackHome" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:6px 12px;border-radius:20px">← Accueil</button></div>
@@ -105,6 +129,10 @@
 </div>
 <div class="input"><input id="q" placeholder="Parle à ADRYNX..." autocomplete="off" enterkeyhint="send"><button id="micBtn" type="button">🎤</button><button id="sendBtn" type="button">➤</button></div>
 <input type="file" id="pdfInput" accept=".pdf" style="display:none">
+</div>
+<div id="feedPanel" class="feedPanel">
+<div class="feedHeader"><span>🌍 Feed Communauté, lisible</span><button class="feedClose" type="button" onclick="fermerFeed()">Fermer</button></div>
+<div id="feedList" class="feedList"><div class="feedEmpty">Chargement du Feed...</div></div>
 </div>
 <div id="themeChoice">
 <div class="themeBox">
@@ -121,8 +149,8 @@
 </div>
 <div id="dreamPanel">
 <div class="dreamBox">
-<h3>✨ DreamWeaver - Pense, ADRYNX crée</h3>
-<p style="font-size:0.82rem;opacity:0.8">Décris ton rêve. ADRYNX devient spécialiste Création, il te fait une image, une description, et 3 choix pour continuer.</p>
+<h3>✨ DreamWeaver V2 - Pense, ADRYNX crée, en mieux</h3>
+<p style="font-size:0.82rem;opacity:0.8">Décris ton rêve. ADRYNX garde ton monde en mémoire : ville, Tour Phénix, fleuve, personnages. Il ne recrée pas une autre ville au hasard.</p>
 <div class="dreamCard" id="dreamCard">Exemple : Une maison solaire à Brazzaville, calme, avec des arbres, pour ma famille. Ou : Mon business de sacs qui grandit, avec une boutique et des clients heureux.</div>
 <input id="dreamInput" class="poserInput" placeholder="Décris ton rêve ici, chef...">
 <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -132,7 +160,10 @@
 <button id="dreamSave" class="memBtn memOui" type="button">Garder en mémoire</button>
 <button id="dreamClose" class="memBtn memNon" type="button">Fermer</button>
 </div>
+<div id="dreamMonde" class="dreamMondeBox" style="display:none"></div>
+<div id="dreamImageBox" class="dreamImageBox" style="display:none"></div>
 <div id="dreamResult" style="margin-top:10px"></div>
+<div id="dreamChoices" class="dreamChoices" style="display:none"></div>
 </div>
 </div>
 <div id="poserModal">
@@ -200,80 +231,83 @@ let themeChoisi='Discussion libre';
 let salonsDynamiques=[];
 let derniereSynthese='';
 let dernierReve='';
+let dernierMonde=null;
+let derniersPosts=[];
 const uid=localStorage.userId||(localStorage.userId='user'+Math.random().toString(36).slice(2,6));
 const dollar=id=>document.getElementById(id);
+function escapeHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function renderMsg(el, text){
-  let m = String(text||'').match(/!\[image\]\((https?:\/\/[^)]+)\)/);
-  if(m){ el.textContent = String(text).replace(m[0],'').trim(); let img=document.createElement('img'); img.src=m[1]; img.alt='Image ADRYNX'; el.appendChild(img); }
-  else { el.textContent = text; }
+let m = String(text||'').match(/!\[image\]\((https?:\/\/[^)]+)\)/);
+if(m){ el.textContent = String(text).replace(m[0],'').trim(); let img=document.createElement('img'); img.src=m[1]; img.alt='Image ADRYNX'; el.appendChild(img); }
+else { el.textContent = text; }
 }
 function showChat(){ dollar('homeView').style.display='none'; dollar('chatView').classList.add('show'); setTimeout(()=>{ dollar('chat').scrollTop=dollar('chat').scrollHeight; },50); }
 function showHome(){ dollar('homeView').style.display='flex'; dollar('chatView').classList.remove('show'); }
 function addMsg(t,qui){let d=document.createElement('div');d.className='msg '+qui;renderMsg(d,t);dollar('chat').appendChild(d);dollar('chat').scrollTop=dollar('chat').scrollHeight;return d;}
 function devinerTheme(texte){
-  let bas=String(texte||'').toLowerCase();
-  let aChiffre=/[0-9]/.test(bas);
-  let aOperateur=/[+\-*/^=]/.test(bas);
-  let aMotMaths=bas.includes('combien')||bas.includes('calcul')||bas.includes('résoudre')||bas.includes('resoudre')||bas.includes('équation')||bas.includes('equation')||bas.includes('racine')||bas.includes('pourcentage')||bas.includes('fraction')||bas.includes('plus')||bas.includes('moins')||bas.includes('fois')||bas.includes('divisé')||bas.includes('divise')||bas.includes('multipli')||bas.includes('somme')||bas.includes('produit')||bas.includes('moyenne');
-  if((aChiffre&&aOperateur)||aMotMaths) return 'Mathématiques';
-  if(bas.includes('rêve')||bas.includes('reve')||bas.includes('imagine')||bas.includes('dream')||bas.includes('monde idéal')||bas.includes('créer un monde')) return 'DreamWeaver';
-  if(bas.includes('code')||bas.includes('python')||bas.includes('javascript')||bas.includes('bug')||bas.includes('fonction')||bas.includes('html')||bas.includes('css')||bas.includes('java')||bas.includes('erreur')||bas.includes('ccna')||bas.includes('réseau')||bas.includes('reseau')||bas.includes('routeur')||bas.includes('cisco')||bas.includes('adresse ip')||bas.includes('switch')||bas.includes('programme')) return 'Code et Réseaux';
-  if(bas.includes('vendre')||bas.includes('vente')||bas.includes('prix')||bas.includes('whatsapp')||bas.includes('client')||bas.includes('bénéfice')||bas.includes('benefice')||bas.includes('stock')||bas.includes('business')||bas.includes('commerce')||bas.includes('marché')||bas.includes('marche')) return 'Vente à Brazzaville';
-  if(bas.includes('école')||bas.includes('ecole')||bas.includes('examen')||bas.includes('devoir')||bas.includes('cours')||bas.includes('prof')||bas.includes('leçon')||bas.includes('lecon')||bas.includes('étude')||bas.includes('etude')||bas.includes('université')||bas.includes('universite')) return 'École';
-  if(bas.includes('musique')||bas.includes('chanson')||bas.includes('rap')||bas.includes('beat')||bas.includes('studio')||bas.includes('chant')) return 'Musique';
-  if(bas.includes('agriculture')||bas.includes('champ')||bas.includes('manioc')||bas.includes('culture')||bas.includes('récolte')||bas.includes('recolte')||bas.includes('ferme')) return 'Agriculture';
-  if(bas.includes('santé')||bas.includes('sante')||bas.includes('maladie')||bas.includes('médecin')||bas.includes('medecin')||bas.includes('fièvre')||bas.includes('fievre')||bas.includes('hôpital')||bas.includes('hopital')||bas.includes('symptôme')) return 'Santé';
-  if(bas.includes('photo')||bas.includes('image')||bas.includes('dessin')||bas.includes('génère')||bas.includes('genere')||bas.includes('crée une image')||bas.includes('dessine')) return 'Image';
-  if(bas.includes('sport')||bas.includes('football')||bas.includes('basket')||bas.includes('match')||bas.includes('entraînement')) return 'Sport';
-  if(bas.includes('amour')||bas.includes('couple')||bas.includes('famille')||bas.includes('ami')||bas.includes('relation')) return 'Vie et Relations';
-  return themeActuel;
+let bas=String(texte||'').toLowerCase();
+let aChiffre=/[0-9]/.test(bas);
+let aOperateur=/[+\-*/^=]/.test(bas);
+let aMotMaths=bas.includes('combien')||bas.includes('calcul')||bas.includes('résoudre')||bas.includes('resoudre')||bas.includes('équation')||bas.includes('equation')||bas.includes('racine')||bas.includes('pourcentage')||bas.includes('fraction')||bas.includes('plus')||bas.includes('moins')||bas.includes('fois')||bas.includes('divisé')||bas.includes('divise')||bas.includes('multipli')||bas.includes('somme')||bas.includes('produit')||bas.includes('moyenne');
+if((aChiffre&&aOperateur)||aMotMaths) return 'Mathématiques';
+if(bas.includes('rêve')||bas.includes('reve')||bas.includes('imagine')||bas.includes('dream')||bas.includes('monde idéal')||bas.includes('créer un monde')) return 'DreamWeaver';
+if(bas.includes('code')||bas.includes('python')||bas.includes('javascript')||bas.includes('bug')||bas.includes('fonction')||bas.includes('html')||bas.includes('css')||bas.includes('java')||bas.includes('erreur')||bas.includes('ccna')||bas.includes('réseau')||bas.includes('reseau')||bas.includes('routeur')||bas.includes('cisco')||bas.includes('adresse ip')||bas.includes('switch')||bas.includes('programme')) return 'Code et Réseaux';
+if(bas.includes('vendre')||bas.includes('vente')||bas.includes('prix')||bas.includes('whatsapp')||bas.includes('client')||bas.includes('bénéfice')||bas.includes('benefice')||bas.includes('stock')||bas.includes('business')||bas.includes('commerce')||bas.includes('marché')||bas.includes('marche')) return 'Vente à Brazzaville';
+if(bas.includes('école')||bas.includes('ecole')||bas.includes('examen')||bas.includes('devoir')||bas.includes('cours')||bas.includes('prof')||bas.includes('leçon')||bas.includes('lecon')||bas.includes('étude')||bas.includes('etude')||bas.includes('université')||bas.includes('universite')) return 'École';
+if(bas.includes('musique')||bas.includes('chanson')||bas.includes('rap')||bas.includes('beat')||bas.includes('studio')||bas.includes('chant')) return 'Musique';
+if(bas.includes('agriculture')||bas.includes('champ')||bas.includes('manioc')||bas.includes('culture')||bas.includes('récolte')||bas.includes('recolte')||bas.includes('ferme')) return 'Agriculture';
+if(bas.includes('santé')||bas.includes('sante')||bas.includes('maladie')||bas.includes('médecin')||bas.includes('medecin')||bas.includes('fièvre')||bas.includes('fievre')||bas.includes('hôpital')||bas.includes('hopital')||bas.includes('symptôme')) return 'Santé';
+if(bas.includes('photo')||bas.includes('image')||bas.includes('dessin')||bas.includes('génère')||bas.includes('genere')||bas.includes('crée une image')||bas.includes('dessine')) return 'Image';
+if(bas.includes('sport')||bas.includes('football')||bas.includes('basket')||bas.includes('match')||bas.includes('entraînement')) return 'Sport';
+if(bas.includes('amour')||bas.includes('couple')||bas.includes('famille')||bas.includes('ami')||bas.includes('relation')) return 'Vie et Relations';
+return themeActuel;
 }
 function methodeSpecialiste(theme){
-  if(theme==='Mathématiques') return 'Méthode : étapes, calcul, vérification. Je ne donne jamais juste la réponse, je montre comment, puis je vérifie.';
-  if(theme==='Code et Réseaux') return 'Méthode : où est le bug, correction, test pour vérifier. Je donne du code qui marche, pas juste une idée.';
-  if(theme==='Vente à Brazzaville') return 'Méthode : prix, message WhatsApp prêt, action pour demain. Je donne du concret pour Brazzaville.';
-  if(theme==='DreamWeaver') return 'Méthode : je transforme ta pensée en image, en monde, en actions. Je crée, puis je propose 3 choix pour continuer.';
-  if(theme==='École') return 'Méthode : explication simple, exemple, petit exercice pour vérifier que tu as compris.';
-  return 'Méthode : spécialiste du thème, réponse vérifiable, action concrète, pas de blabla.';
+if(theme==='Mathématiques') return 'Méthode : étapes, calcul, vérification. Je ne donne jamais juste la réponse, je montre comment, puis je vérifie.';
+if(theme==='Code et Réseaux') return 'Méthode : où est le bug, correction, test pour vérifier. Je donne du code qui marche, pas juste une idée.';
+if(theme==='Vente à Brazzaville') return 'Méthode : prix, message WhatsApp prêt, action pour demain. Je donne du concret pour Brazzaville.';
+if(theme==='DreamWeaver') return 'Méthode : je transforme ta pensée en image, en monde, en actions. Je crée, puis je propose 3 choix pour continuer.';
+if(theme==='École') return 'Méthode : explication simple, exemple, petit exercice pour vérifier que tu as compris.';
+return 'Méthode : spécialiste du thème, réponse vérifiable, action concrète, pas de blabla.';
 }
 function majTheme(nouveau){
-  if(!nouveau) return;
-  themeActuel=nouveau;
-  dollar('themePill').textContent='Spécialiste : '+nouveau+' - Clique pour régler';
-  dollar('themePillChat').textContent='Spécialiste : '+nouveau+' - Clique pour régler';
-  if(nouveau==='Code et Réseaux') mode='codeur';
-  else if(nouveau==='Vente à Brazzaville') mode='vendeur';
-  else if(nouveau==='École') mode='etudiant';
-  else if(nouveau==='Image') mode='image';
-  else if(nouveau==='DreamWeaver') mode='dream';
-  else mode='general';
+if(!nouveau) return;
+themeActuel=nouveau;
+dollar('themePill').textContent='Spécialiste : '+nouveau+' - Clique pour régler';
+dollar('themePillChat').textContent='Spécialiste : '+nouveau+' - Clique pour régler';
+if(nouveau==='Code et Réseaux') mode='codeur';
+else if(nouveau==='Vente à Brazzaville') mode='vendeur';
+else if(nouveau==='École') mode='etudiant';
+else if(nouveau==='Image') mode='image';
+else if(nouveau==='DreamWeaver') mode='dream';
+else mode='general';
 }
 function ajouterSalon(nom){
-  if(!nom) return;
-  if(salonsDynamiques.includes(nom)) return;
-  salonsDynamiques.push(nom);
-  let c=document.createElement('span');
-  c.className='salonChip';
-  c.textContent=nom;
-  dollar('salonRow').appendChild(c);
+if(!nom) return;
+if(salonsDynamiques.includes(nom)) return;
+salonsDynamiques.push(nom);
+let c=document.createElement('span');
+c.className='salonChip';
+c.textContent=nom;
+dollar('salonRow').appendChild(c);
 }
 function construireThemeGrid(){
-  let liste=['Discussion libre','Mathématiques','Code et Réseaux','Vente à Brazzaville','École','Musique','Agriculture','Santé','Image','Sport','Vie et Relations','DreamWeaver'];
-  dollar('themeGrid').innerHTML='';
-  liste.forEach(nom=>{
-    let b=document.createElement('button');
-    b.type='button';
-    b.className='themeOpt'+(nom===themeActuel?' active':'');
-    b.textContent=nom;
-    b.addEventListener('click',()=>{ themeChoisi=nom; document.querySelectorAll('.themeOpt').forEach(x=>x.classList.remove('active')); b.classList.add('active'); dollar('themeCustom').value=''; });
-    dollar('themeGrid').appendChild(b);
-  });
+let liste=['Discussion libre','Mathématiques','Code et Réseaux','Vente à Brazzaville','École','Musique','Agriculture','Santé','Image','Sport','Vie et Relations','DreamWeaver'];
+dollar('themeGrid').innerHTML='';
+liste.forEach(nom=>{
+let b=document.createElement('button');
+b.type='button';
+b.className='themeOpt'+(nom===themeActuel?' active':'');
+b.textContent=nom;
+b.addEventListener('click',()=>{ themeChoisi=nom; document.querySelectorAll('.themeOpt').forEach(x=>x.classList.remove('active')); b.classList.add('active'); dollar('themeCustom').value=''; });
+dollar('themeGrid').appendChild(b);
+});
 }
 function ouvrirTheme(){
-  themeChoisi=themeActuel;
-  dollar('themeCustom').value='';
-  construireThemeGrid();
-  dollar('themeChoice').classList.add('show');
+themeChoisi=themeActuel;
+dollar('themeCustom').value='';
+construireThemeGrid();
+dollar('themeChoice').classList.add('show');
 }
 function fermerTheme(){ dollar('themeChoice').classList.remove('show'); }
 dollar('themePill').addEventListener('click',ouvrirTheme);
@@ -281,63 +315,98 @@ dollar('themePillChat').addEventListener('click',ouvrirTheme);
 dollar('themeCancel').addEventListener('click',fermerTheme);
 dollar('themeChoice').addEventListener('click',e=>{ if(e.target.id==='themeChoice') fermerTheme(); });
 dollar('themeOk').addEventListener('click',()=>{
-  let custom=dollar('themeCustom').value.trim();
-  let finalTheme=custom||themeChoisi||themeActuel;
-  majTheme(finalTheme);
-  ajouterSalon(finalTheme);
-  fermerTheme();
-  addMsg('Ok chef, on passe en Spécialiste : '+finalTheme+'. '+methodeSpecialiste(finalTheme),'assistant');
+let custom=dollar('themeCustom').value.trim();
+let finalTheme=custom||themeChoisi||themeActuel;
+majTheme(finalTheme);
+ajouterSalon(finalTheme);
+fermerTheme();
+addMsg('Ok chef, on passe en Spécialiste : '+finalTheme+'. '+methodeSpecialiste(finalTheme),'assistant');
 });
 function ouvrirDream(){
-  majTheme('DreamWeaver');
-  dollar('dreamPanel').classList.add('show');
+majTheme('DreamWeaver');
+dollar('dreamPanel').classList.add('show');
+chargerMondeDream();
 }
 function fermerDream(){ dollar('dreamPanel').classList.remove('show'); }
+async function chargerMondeDream(){
+try{
+let r=await fetch('/api/dream/monde/'+uid).then(r=>r.json());
+if(r.existe && r.monde){
+dernierMonde=r.monde;
+let box=dollar('dreamMonde');
+box.style.display='block';
+box.innerHTML='<b>🌍 Ton monde gardé :</b><br>Ville : '+escapeHtml(r.monde.ville||'')+'<br>Tour : '+escapeHtml(r.monde.tour||'')+'<br>Lieu : '+escapeHtml(r.monde.lieuActuel||'')+'<br>Étape : '+(r.monde.etape||1);
+}
+}catch(e){}
+}
+async function appelerDream(action){
+let txt=dollar('dreamInput').value.trim()||dernierReve||'';
+if(action==='creer' && !txt){ alert('Chef, décris d abord ton rêve.'); return; }
+if(action!=='creer') txt=txt||dernierReve||'';
+dollar('dreamResult').innerHTML='<div class="dreamCard">Je crée ton rêve, je garde le même monde... Je te fais une image, une description, et 6 choix.</div>';
+try{
+let r=await fetch('/api/dream/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,reve:txt,action:action,message:txt})});
+let j=await r.json();
+let rep=j.reponse||'';
+if(rep) dollar('dreamResult').innerHTML='<div class="dreamCard">'+escapeHtml(rep)+'</div>';
+if(j.monde){
+dernierMonde=j.monde;
+let box=dollar('dreamMonde');
+box.style.display='block';
+box.innerHTML='<b>🌍 Monde gardé :</b> '+escapeHtml(j.monde.ville||'')+' - '+escapeHtml(j.monde.tour||'')+' - Lieu : '+escapeHtml(j.monde.lieuActuel||'')+' - Étape : '+(j.monde.etape||1);
+}
+if(j.promptImage){
+let imgBox=dollar('dreamImageBox');
+imgBox.style.display='block';
+imgBox.innerHTML='<div style="padding:10px;font-size:0.85rem;opacity:0.9">Prompt image pour ADRYNX :<br>'+escapeHtml(j.promptImage)+'</div>';
+}
+afficherChoixDream();
+}catch(e){
+dollar('dreamResult').innerHTML='<div class="dreamCard">Chef, DreamWeaver respire, réessaie. Ton rêve est gardé : '+escapeHtml(txt)+'</div>';
+}
+}
+function afficherChoixDream(){
+let c=dollar('dreamChoices');
+c.style.display='flex';
+c.innerHTML='';
+let choix=[['zoom','🔍 Zoomer sur un bâtiment'],['montagnes','⛰️ Explorer les montagnes'],['personnage','👤 Suivre un personnage'],['plusgrand','🌍 Rendre plus grand'],['interieur','🏠 Montrer l intérieur'],['nuit','🌙 Voir la nuit']];
+choix.forEach(function(item){
+let b=document.createElement('button');
+b.type='button';
+b.className='dreamChoiceBtn';
+b.textContent=item[1];
+b.addEventListener('click',function(){ appelerDream(item[0]); });
+c.appendChild(b);
+});
+}
 dollar('btnDreamTop').addEventListener('click',ouvrirDream);
 dollar('btnDreamHome').addEventListener('click',ouvrirDream);
 dollar('dreamClose').addEventListener('click',fermerDream);
 dollar('dreamPanel').addEventListener('click',e=>{ if(e.target.id==='dreamPanel') fermerDream(); });
 dollar('dreamCreate').addEventListener('click',async()=>{
-  let txt=dollar('dreamInput').value.trim();
-  if(!txt){ alert('Chef, décris d abord ton rêve.'); return; }
-  dernierReve=txt;
-  dollar('dreamResult').innerHTML='<div class="dreamCard">Je crée ton rêve : '+txt+'. ADRYNX spécialiste Création travaille... Je te fais une image, une description, et 3 choix.</div>';
-  try{
-    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'DreamWeaver, crée ce rêve : '+txt+' . Fais une description immersive, puis propose 3 choix : Rendre plus grand, Montrer l intérieur, Garder en mémoire.',userId:uid,mode:'dream',theme:'DreamWeaver'})});
-    let j=await r.json();
-    let rep=j.reponse||j.response||j.answer||'';
-    if(rep){ renderMsg(dollar('dreamResult'),rep); }
-  }catch(e){}
-  showChat();
-  addMsg('DreamWeaver, crée ce rêve : '+txt,'user');
-  addMsg('Je crée ton rêve chef, regarde le panneau DreamWeaver, je te propose 3 choix pour continuer.','assistant');
+let txt=dollar('dreamInput').value.trim();
+if(!txt){ alert('Chef, décris d abord ton rêve.'); return; }
+dernierReve=txt;
+await appelerDream('creer');
 });
-dollar('dreamBigger').addEventListener('click',()=>{
-  if(!dernierReve){ alert('Chef, crée d abord un rêve.'); return; }
-  dollar('dreamInput').value=dernierReve+' , en plus grand, plus beau, plus mondial';
-  dollar('dreamCreate').click();
-});
-dollar('dreamDetail').addEventListener('click',()=>{
-  if(!dernierReve){ alert('Chef, crée d abord un rêve.'); return; }
-  dollar('dreamInput').value=dernierReve+' , montre moi l intérieur en détail';
-  dollar('dreamCreate').click();
-});
+dollar('dreamBigger').addEventListener('click',()=>{ appelerDream('plusgrand'); });
+dollar('dreamDetail').addEventListener('click',()=>{ appelerDream('interieur'); });
 dollar('dreamSave').addEventListener('click',async()=>{
-  if(!dernierReve) return;
-  try{ await fetch('/api/memoire/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,texte:'Mon rêve DreamWeaver : '+dernierReve})}); }catch(e){}
-  alert('Chef, ton rêve est gardé en mémoire. Tu pourras le retrouver dans Mémoire.');
+if(!dernierReve) return;
+try{ await fetch('/api/memoire/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,texte:'Mon rêve DreamWeaver : '+dernierReve})}); }catch(e){}
+alert('Chef, ton rêve est gardé en mémoire. Tu pourras le retrouver dans Mémoire.');
 });
 dollar('btnWeb').addEventListener('click',async()=>{
-  let q=dollar('q').value.trim()||'Vérifie la dernière info sur : '+themeActuel;
-  showChat();
-  let load=addMsg('Je vérifie sur le web, je compare plusieurs sources, je ne t invente rien...','assistant');
-  try{
-    let r=await fetch('/api/web/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,query:q,theme:themeActuel})});
-    let j=await r.json();
-    let rep=j.reponse||j.response||j.answer||j.synthese||'';
-    if(rep) renderMsg(load,rep);
-    else load.textContent='Chef, je n ai pas pu vérifier en live pour le moment. C est l étape API Recherche Vivante qu on va activer juste après. Je ne t invente rien, je te donne ce que j ai en mémoire.';
-  }catch(e){ load.textContent='Chef, la vérification web n est pas encore active côté serveur. On l active dans l étape API. Je ne t invente rien.'; }
+let q=dollar('q').value.trim()||'Vérifie la dernière info sur : '+themeActuel;
+showChat();
+let load=addMsg('Je vérifie sur le web, je compare plusieurs sources, je ne t invente rien...','assistant');
+try{
+let r=await fetch('/api/web/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,query:q,theme:themeActuel})});
+let j=await r.json();
+let rep=j.reponse||j.response||j.answer||j.synthese||'';
+if(rep) renderMsg(load,rep);
+else load.textContent='Chef, je n ai pas pu vérifier en live pour le moment. C est l étape API Recherche Vivante qu on va activer juste après. Je ne t invente rien, je te donne ce que j ai en mémoire.';
+}catch(e){ load.textContent='Chef, la vérification web n est pas encore active côté serveur. On l active dans l étape API. Je ne t invente rien.'; }
 });
 document.querySelectorAll('[data-orb]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-orb]').forEach(x=>x.classList.remove('active'));b.classList.add('active');let o=dollar('orb-phoenix');if(b.dataset.orb==='calm'){o.textContent='💙';o.style.filter='drop-shadow(0 0 20px #00bfff)';}else if(b.dataset.orb==='clarity'){o.textContent='💜';o.style.filter='drop-shadow(0 0 20px #a855f7)';}else if(b.dataset.orb==='energy'){o.textContent='⚡';o.style.filter='drop-shadow(0 0 20px #facc15)';}else{o.textContent='🌀';o.style.filter='drop-shadow(0 0 20px #ff6a00)';}dollar('orb-status').textContent='Mode '+b.dataset.orb+' activé';}));
 document.querySelectorAll('.accent-btn').forEach(b=>b.addEventListener('click',()=>{saveS();}));
@@ -351,35 +420,35 @@ dollar('btnPdfTop').addEventListener('click',()=>dollar('pdfInput').click());
 let breathingOn=false;
 dollar('btn-breath').addEventListener('click',()=>{breathingOn=!breathingOn;dollar('btn-breath').textContent=breathingOn?'Stop Breathing':'Start Breathing';dollar('orb-status').textContent=breathingOn?'Inspire... 4s... Expire... 4s... On y va chef.':'Je t\'écoute...';});
 async function send(){
-  if(sending) return null;
-  let i=dollar('q');
-  let t=(i.value||'').trim();
-  if(!t) return null;
-  i.value='';
-  showChat();
-  majTheme(devinerTheme(t));
-  sending=true;
-  dollar('sendBtn').disabled=true;
-  addMsg(t,'user');
-  let load=addMsg('ADRYNX réfléchit en mode Spécialiste : '+themeActuel+'...','assistant');
-  try{
-    let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,userId:uid,mode,theme:themeActuel,specialiste:true,checklist:'comprendre besoin, réponse vérifiable, action concrète, pas d invention'})});
-    let txt=await r.text();
-    let j={};
-    try{ j=JSON.parse(txt); }catch(e){ j={}; }
-    if(!r.ok) throw new Error('HTTP '+r.status+' '+txt.slice(0,120));
-    let rep=j.reponse||j.response||j.answer||"Je n'ai pas compris chef, réessaie.";
-    renderMsg(load,rep);
-    dollar('chat').scrollTop=dollar('chat').scrollHeight;
-    return rep;
-  }catch(e){
-    load.textContent='Chef, je n\'arrive pas à joindre le serveur. Vérifie ta connexion et réessaie. ('+String(e.message||e).slice(0,80)+')';
-    return null;
-  }finally{
-    sending=false;
-    dollar('sendBtn').disabled=false;
-    dollar('q').focus();
-  }
+if(sending) return null;
+let i=dollar('q');
+let t=(i.value||'').trim();
+if(!t) return null;
+i.value='';
+showChat();
+majTheme(devinerTheme(t));
+sending=true;
+dollar('sendBtn').disabled=true;
+addMsg(t,'user');
+let load=addMsg('ADRYNX réfléchit en mode Spécialiste : '+themeActuel+'...','assistant');
+try{
+let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,userId:uid,mode,theme:themeActuel,specialiste:true,checklist:'comprendre besoin, réponse vérifiable, action concrète, pas d invention'})});
+let txt=await r.text();
+let j={};
+try{ j=JSON.parse(txt); }catch(e){ j={}; }
+if(!r.ok) throw new Error('HTTP '+r.status+' '+txt.slice(0,120));
+let rep=j.reponse||j.response||j.answer||"Je n'ai pas compris chef, réessaie.";
+renderMsg(load,rep);
+dollar('chat').scrollTop=dollar('chat').scrollHeight;
+return rep;
+}catch(e){
+load.textContent='Chef, je n\'arrive pas à joindre le serveur. Vérifie ta connexion et réessaie. ('+String(e.message||e).slice(0,80)+')';
+return null;
+}finally{
+sending=false;
+dollar('sendBtn').disabled=false;
+dollar('q').focus();
+}
 }
 dollar('sendBtn').addEventListener('click',function(e){e.preventDefault();send();});
 dollar('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send();}});
@@ -410,12 +479,77 @@ speak(load.textContent);
 }catch(err){load.textContent='Chef, l envoi du PDF a échoué. Vérifie ta connexion et réessaie.';}
 e.target.value='';
 });
-async function loadFeed(){let f=dollar('feed');f.style.display=f.style.display=='block'?'none':'block';if(f.style.display=='none')return;f.innerHTML='Chargement...';try{let r=await fetch('/api/community/feed').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;border-bottom:1px solid rgba(255,255,255,0.08)"><b>${x.uid}</b> <small>${x.time}</small><br>${x.q}<br><small style="color:#ff8c32">${x.r}</small></div>`).join('')||'Sois le premier!';}catch(e){f.innerHTML='Feed indisponible pour le moment.';}}
+function ouvrirFeed(){
+dollar('feedPanel').classList.add('ouvert');
+chargerFeedV2();
+}
+function fermerFeed(){
+dollar('feedPanel').classList.remove('ouvert');
+}
+async function chargerFeedV2(){
+let liste=dollar('feedList');
+liste.innerHTML='<div class="feedEmpty">Chargement du Feed...</div>';
+try{
+let r=await fetch('/api/community/feed').then(r=>r.json());
+let posts=Array.isArray(r)?r:(r.posts||r.feed||[]);
+derniersPosts=posts;
+if(!posts||posts.length===0){
+liste.innerHTML='<div class="feedEmpty">Aucun post pour l instant. Sois le premier, pose une question.</div>';
+return;
+}
+let html='';
+for(let i=0;i<posts.length;i++){
+let p=posts[i];
+let salon=p.salon||'Discussion libre';
+let q=p.q||p.question||'';
+let rep=p.r||p.reponse||'';
+let likes=p.likes||0;
+let postId=p.id||'';
+html+='<div class="feedCard"><span class="feedSalon">'+escapeHtml(salon)+'</span><br><b>Q :</b> '+escapeHtml(q)+'<br><br><b>ADRYNX :</b> '+escapeHtml(rep)+'<div class="feedActions"><button class="feedActionBtn" type="button" onclick="likerPost(\''+postId+'\')">❤️ '+likes+'</button><button class="feedActionBtn" type="button" onclick="commenterPost(\''+postId+'\')">💬 Commenter</button></div><div id="com-'+postId+'"></div></div>';
+}
+liste.innerHTML=html;
+}catch(e){
+liste.innerHTML='<div class="feedEmpty">Feed indisponible pour le moment. Réessaie.</div>';
+}
+}
+async function likerPost(postId){
+if(!postId) return;
+try{
+let r=await fetch('/api/community/like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,id:postId,postId:postId})});
+let j=await r.json();
+alert('Merci chef, like enregistré. Total : '+(j.likes||''));
+chargerFeedV2();
+}catch(e){ alert('Like indisponible pour le moment.'); }
+}
+async function commenterPost(postId){
+let texte=prompt('Ton commentaire pour ce post, chef ?');
+if(!texte) return;
+try{
+await fetch('/api/community/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,postId:postId,texte:texte})});
+alert('Commentaire publié, chef.');
+chargerFeedV2();
+}catch(e){ alert('Commentaire indisponible.'); }
+}
+async function loadFeed(){
+ouvrirFeed();
+}
 dollar('btnFeed').addEventListener('click',loadFeed);
+dollar('btnCommunaute').addEventListener('click',loadFeed);
+dollar('commAnonymeBtn').addEventListener('click',async()=>{
+let q=dollar('commAnonymeInput').value.trim();
+if(!q){ alert('Chef, écris ta question anonyme.'); return; }
+dollar('commAnonymeResult').textContent='Envoi en anonyme...';
+try{
+let r=await fetch('/api/community/pont-anonyme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,question:q,q:q})});
+let j=await r.json();
+dollar('commAnonymeResult').textContent='Publié en anonyme dans le salon : '+(j.salon||'Discussion libre')+'. Va voir dans le Feed.';
+dollar('commAnonymeInput').value='';
+}catch(e){ dollar('commAnonymeResult').textContent='Envoi anonyme indisponible, réessaie.'; }
+});
 function ouvrirPoser(){
-  dollar('poserSalon').textContent=themeActuel;
-  dollar('poserModal').classList.add('show');
-  setTimeout(()=>{ dollar('poserQuestion').focus(); },100);
+dollar('poserSalon').textContent=themeActuel;
+dollar('poserModal').classList.add('show');
+setTimeout(()=>{ dollar('poserQuestion').focus(); },100);
 }
 function fermerPoser(){ dollar('poserModal').classList.remove('show'); }
 dollar('btnPoser').addEventListener('click',ouvrirPoser);
@@ -436,66 +570,79 @@ await fetch('/api/community/post',{method:'POST',headers:{'Content-Type':'applic
 dollar('poserQuestion').value='';
 dollar('poserReponse').value='';
 fermerPoser();
-dollar('feed').style.display='block';
-loadFeed();
+ouvrirFeed();
 }catch(e){ alert('Chef, la publication a échoué, réessaie.'); }
 dollar('poserPublish').textContent='Publier';
 dollar('poserPublish').disabled=false;
 });
-dollar('btnAstuces').addEventListener('click',async()=>{let f=dollar('feed');f.style.display='block';try{let r=await fetch('/api/community/astuces').then(r=>r.json());f.innerHTML=r.map(x=>`<div style="padding:10px;background:rgba(255,106,0,0.12);margin:4px;border-radius:8px"><b>${x.t}</b><br>${x.c}</div>`).join('');}catch(e){f.innerHTML='Astuces indisponibles.';}});
-dollar('btnTop').addEventListener('click',async()=>{let f=dollar('feed');f.style.display='block';try{let r=await fetch('/api/community/top').then(r=>r.json());f.innerHTML=r.map((x,i)=>`<div style="padding:8px">#${i+1} ${x.uid} - ${x.count}</div>`).join('')||'Pas de Top';}catch(e){f.innerHTML='Top indisponible.';}});
+dollar('btnAstuces').addEventListener('click',async()=>{
+ouvrirFeed();
+try{
+let r=await fetch('/api/community/astuces').then(r=>r.json());
+let liste=dollar('feedList');
+liste.innerHTML=r.map(x=>'<div class="feedCard"><b>'+escapeHtml(x.t)+'</b><br>'+escapeHtml(x.c)+'</div>').join('');
+}catch(e){}
+});
+dollar('btnTop').addEventListener('click',async()=>{
+ouvrirFeed();
+try{
+let r=await fetch('/api/community/top').then(r=>r.json());
+let liste=dollar('feedList');
+liste.innerHTML=r.map((x,i)=>'<div class="feedCard">#'+(i+1)+' '+escapeHtml(x.uid)+' - '+x.count+'</div>').join('')||'<div class="feedEmpty">Pas de Top</div>';
+}catch(e){}
+});
 async function ouvrirMemoire(){
-  dollar('memPanel').classList.add('show');
-  dollar('memSynth').textContent='Chargement de ta synthèse...';
-  try{
-    let m=await fetch('/api/memoire/'+uid).then(r=>r.json());
-    let rom=m.rom||[];
-    if(rom.length===0){ dollar('memSynth').textContent='Pour l instant, je n ai pas encore retenu de fait sur toi, chef. Dis moi quelque chose, par exemple : Ajoute que je vends des habits à Brazzaville.'; derniereSynthese=''; }
-    else{ let txt='Voici ce que j ai retenu sur toi, chef : '; rom.forEach(x=>{ txt+=x.fait+' : '+x.valeur+' . '; }); dollar('memSynth').textContent=txt; derniereSynthese=txt; }
-  }catch(e){ dollar('memSynth').textContent='Je n arrive pas à charger ta mémoire pour le moment, mais tu peux quand même me parler ici, je vais synthétiser.'; }
+dollar('memPanel').classList.add('show');
+dollar('memSynth').textContent='Chargement de ta synthèse...';
+try{
+let m=await fetch('/api/memoire/'+uid).then(r=>r.json());
+let rom=m.rom||[];
+if(rom.length===0){ dollar('memSynth').textContent='Pour l instant, je n ai pas encore retenu de fait sur toi, chef. Dis moi quelque chose, par exemple : Ajoute que je vends des habits à Brazzaville.'; derniereSynthese=''; }
+else{ let txt='Voici ce que j ai retenu sur toi, chef : '; rom.forEach(x=>{ txt+=x.fait+' : '+x.valeur+' . '; }); dollar('memSynth').textContent=txt; derniereSynthese=txt; }
+}catch(e){ dollar('memSynth').textContent='Je n arrive pas à charger ta mémoire pour le moment, mais tu peux quand même me parler ici, je vais synthétiser.'; }
 }
 function fermerMemoire(){ dollar('memPanel').classList.remove('show'); }
 dollar('memClose').addEventListener('click',fermerMemoire);
 dollar('memPanel').addEventListener('click',e=>{ if(e.target.id==='memPanel') fermerMemoire(); });
 dollar('memAdd').addEventListener('click',async()=>{
-  let txt=dollar('memInput').value.trim();
-  if(!txt) return;
-  let anim=document.createElement('div');
-  anim.className='msg assistant msgDisparait';
-  anim.textContent='Tu as dit : '+txt+' - ADRYNX absorbe et synthétise...';
-  dollar('memAnim').appendChild(anim);
-  dollar('memInput').value='';
-  setTimeout(()=>{ anim.remove(); },900);
-  try{
-    let r=await fetch('/api/memoire/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,texte:txt})});
-    let j=await r.json();
-    if(j.synthese){ dollar('memSynth').textContent=j.synthese; derniereSynthese=j.synthese; }
-    else{ dollar('memSynth').textContent='Ok chef, j ai compris. Nouvelle synthèse : '+(derniereSynthese||'')+' + '+txt+'. Ça te va ? Dis moi oui ou corrige moi.'; derniereSynthese=dollar('memSynth').textContent; }
-  }catch(e){ dollar('memSynth').textContent='Ok chef, j ai compris. Nouvelle synthèse : '+(derniereSynthese||'')+' + '+txt+'. Ça te va ? Dis moi oui ou corrige moi.'; derniereSynthese=dollar('memSynth').textContent; }
+let txt=dollar('memInput').value.trim();
+if(!txt) return;
+let anim=document.createElement('div');
+anim.className='msg assistant msgDisparait';
+anim.textContent='Tu as dit : '+txt+' - ADRYNX absorbe et synthétise...';
+dollar('memAnim').appendChild(anim);
+dollar('memInput').value='';
+setTimeout(()=>{ anim.remove(); },900);
+try{
+let r=await fetch('/api/memoire/ajouter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,texte:txt})});
+let j=await r.json();
+if(j.synthese){ dollar('memSynth').textContent=j.synthese; derniereSynthese=j.synthese; }
+else{ dollar('memSynth').textContent='Ok chef, j ai compris. Nouvelle synthèse : '+(derniereSynthese||'')+' + '+txt+'. Ça te va ? Dis moi oui ou corrige moi.'; derniereSynthese=dollar('memSynth').textContent; }
+}catch(e){ dollar('memSynth').textContent='Ok chef, j ai compris. Nouvelle synthèse : '+(derniereSynthese||'')+' + '+txt+'. Ça te va ? Dis moi oui ou corrige moi.'; derniereSynthese=dollar('memSynth').textContent; }
 });
 dollar('memOui').addEventListener('click',async()=>{
-  dollar('memSynth').textContent='Parfait chef, c est gravé. Je m en souviens pour la suite. '+derniereSynthese;
-  try{ await fetch('/api/memoire/valider',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,synthese:derniereSynthese})}); }catch(e){}
+dollar('memSynth').textContent='Parfait chef, c est gravé. Je m en souviens pour la suite. '+derniereSynthese;
+try{ await fetch('/api/memoire/valider',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,synthese:derniereSynthese})}); }catch(e){}
 });
 dollar('memNon').addEventListener('click',()=>{
-  dollar('memSynth').textContent='Ok chef, je ne me contredis pas, je reformule. Dis moi en bas ce que tu veux corriger, par exemple : Non, pas chaussures, plutôt sacs. Je refais une nouvelle synthèse, sans contradiction.';
-  dollar('memInput').placeholder='Ex : Non, pas chaussures, plutôt sacs';
-  dollar('memInput').focus();
+dollar('memSynth').textContent='Ok chef, je ne me contredis pas, je reformule. Dis moi en bas ce que tu veux corriger, par exemple : Non, pas chaussures, plutôt sacs. Je refais une nouvelle synthèse, sans contradiction.';
+dollar('memInput').placeholder='Ex : Non, pas chaussures, plutôt sacs';
+dollar('memInput').focus();
 });
 dollar('memErase').addEventListener('click',async()=>{
-  if(!confirm('Chef, tu veux vraiment tout effacer ? Ta mémoire ROM sera vide.')) return;
-  try{ await fetch('/api/memoire/effacer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid})}); }catch(e){}
-  dollar('memSynth').textContent='C est effacé chef. On repart de zéro, en croissance. Dis moi qui tu es, je retiens à nouveau.';
-  derniereSynthese='';
+if(!confirm('Chef, tu veux vraiment tout effacer ? Ta mémoire ROM sera vide.')) return;
+try{ await fetch('/api/memoire/effacer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid})}); }catch(e){}
+dollar('memSynth').textContent='C est effacé chef. On repart de zéro, en croissance. Dis moi qui tu es, je retiens à nouveau.';
+derniereSynthese='';
 });
-async function loadSettings(){try{let s=await fetch(`/api/settings/${uid}`).then(r=>r.json());if(s.style)dollar('s-style').value=s.style;if(s.chaleur)dollar('s-chaleur').value=s.chaleur;if(s.enthousiasme)dollar('s-enth').value=s.enthousiasme;if(s.emojis)dollar('s-emoji').value=s.emojis;let u=await fetch(`/api/utilisation/${uid}`).then(r=>r.json());dollar('u-limite').textContent=u.limite||'--';}catch(e){}}
+async function loadSettings(){try{let s=await fetch('/api/settings/'+uid).then(r=>r.json());if(s.style)dollar('s-style').value=s.style;if(s.chaleur)dollar('s-chaleur').value=s.chaleur;if(s.enthousiasme)dollar('s-enth').value=s.enthousiasme;if(s.emojis)dollar('s-emoji').value=s.emojis;let u=await fetch('/api/utilisation/'+uid).then(r=>r.json());dollar('u-limite').textContent=u.limite||'--';}catch(e){}}
 async function saveS(){try{await fetch('/api/settings/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,style:dollar('s-style').value,chaleur:dollar('s-chaleur').value,enthousiasme:dollar('s-enth').value,emojis:dollar('s-emoji').value,couleur:'Orange',memoire:'Activé'})});}catch(e){}}
 ['s-style','s-chaleur','s-enth','s-emoji'].forEach(id=>{dollar(id).addEventListener('change',saveS);});
 try{
-  let m0 = localStorage.getItem('adrynxStartMode');
-  if(m0){ majTheme(m0); localStorage.removeItem('adrynxStartMode'); }
-  if(localStorage.getItem('adrynxStartPdf')){ localStorage.removeItem('adrynxStartPdf'); setTimeout(()=>{ dollar('pdfInput').click(); }, 800); }
-  if(localStorage.getItem('adrynxStartVocal')){ localStorage.removeItem('adrynxStartVocal'); setTimeout(()=>{ startMic(); }, 800); }
+let m0 = localStorage.getItem('adrynxStartMode');
+if(m0){ majTheme(m0); localStorage.removeItem('adrynxStartMode'); }
+if(localStorage.getItem('adrynxStartPdf')){ localStorage.removeItem('adrynxStartPdf'); setTimeout(()=>{ dollar('pdfInput').click(); }, 800); }
+if(localStorage.getItem('adrynxStartVocal')){ localStorage.removeItem('adrynxStartVocal'); setTimeout(()=>{ startMic(); }, 800); }
 }catch(e){}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=adrynx-fix-envoi-1').catch(()=>{});}
 </script>
