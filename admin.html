@@ -1,18 +1,28 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADRYNX Admin - Jonathan</title>
-<style>body{background:#0f0f0f;color:#fff;font-family:Inter,sans-serif;padding:12px;margin:0}header{background:#111;padding:12px;border-radius:12px;border:1px solid #222;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}input,button{padding:12px;border-radius:8px;border:none;margin:3px}input{background:#1e1e1e;border:1px solid #333;color:#fff}button{background:#ff4500;color:#fff;font-weight:bold;cursor:pointer}button.green{background:#00c853}button.gray{background:#333}button.red{background:#ff2222}.card{background:#1e1e1e;padding:12px;border-radius:12px;margin:8px 0;border:1px solid #222}.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.stat{flex:1;min-width:80px;background:#161616;padding:10px;border-radius:10px;text-align:center;border:1px solid #222}#login{max-width:340px;margin:80px auto;text-align:center;background:#161616;padding:24px;border-radius:16px;border:1px solid #222}</style>
+<style>body{background:#0f0f0f;color:#fff;font-family:Inter,sans-serif;padding:12px;margin:0}header{background:#111;padding:12px;border-radius:12px;border:1px solid #222;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}input,button,select{padding:12px;border-radius:8px;border:none;margin:3px}input,select{background:#1e1e1e;border:1px solid #333;color:#fff}button{background:#ff4500;color:#fff;font-weight:bold;cursor:pointer}button.green{background:#00c853}button.gray{background:#333}button.red{background:#ff2222}button.blue{background:#2196f3}.card{background:#1e1e1e;padding:12px;border-radius:12px;margin:8px 0;border:1px solid #222}.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.stat{flex:1;min-width:90px;background:#161616;padding:10px;border-radius:10px;text-align:center;border:1px solid #222}#login{max-width:340px;margin:80px auto;text-align:center;background:#161616;padding:24px;border-radius:16px;border:1px solid #222}.badge{padding:3px 7px;border-radius:8px;font-size:11px}</style>
 </head><body>
-<header><b>🔥 ADRYNX ADMIN - Jonathan</b><span id="live" style="font-size:11px;background:#00c853;padding:4px 8px;border-radius:10px">LIVE</span></header>
-<div id="login"><h3 style="color:#ff7a00">Connexion Boss</h3><input id="pwd" type="password" placeholder="Mot de passe ADRYNX2026"><br><button id="btnLogin" style="width:100%;margin-top:10px">ENTRER</button><p id="msg" style="font-size:12px;color:#888"></p></div>
+<header><b>🔥 ADRYNX ADMIN - Jonathan</b><span id="live" style="font-size:11px;background:#00c853;padding:4px 8px;border-radius:10px">LIVE - CROISSANCE</span></header>
+<div id="login"><h3 style="color:#ff7a00">Connexion Boss</h3><input id="pwd" type="password" placeholder="Mot de passe"><br><button id="btnLogin" style="width:100%;margin-top:10px">ENTRER</button><p id="msg" style="font-size:12px;color:#888"></p></div>
 <div id="panel" style="display:none">
-<div class="stats"><div class="stat"><div id="count" style="font-size:22px;font-weight:900">0</div><small>Total</small></div><div class="stat"><div id="countPrem" style="font-size:22px;font-weight:900;color:#ff7a00">0</div><small>Premiums</small></div><div class="stat"><div id="countFree" style="font-size:22px;font-weight:900;color:#888">0</div><small>Gratuits</small></div><div class="stat"><div id="countTx" style="font-size:22px;font-weight:900;color:#ffcc00">0</div><small>À valider</small></div></div>
-<div style="display:flex;gap:6px;margin-bottom:10px"><input id="search" placeholder="Chercher ID, tel, ref..." style="flex:1" oninput="filter()"><button class="gray" onclick="loadData()">↻ Refresh</button><a href="/app?jonathan" style="text-decoration:none"><button class="green">🚀 ADRYNX ADMIN ILLIMITÉ</button></a><button onclick="logout()" class="gray">Logout</button></div>
+<div class="stats">
+<div class="stat"><div id="count" style="font-size:22px;font-weight:900">0</div><small>Total</small></div>
+<div class="stat"><div id="countPrem" style="font-size:22px;font-weight:900;color:#ff7a00">0</div><small>Premiums</small></div>
+<div class="stat"><div id="countFree" style="font-size:22px;font-weight:900;color:#888">0</div><small>Gratuits</small></div>
+<div class="stat"><div id="countUnlim" style="font-size:22px;font-weight:900;color:#00c853">0</div><small>Illimités</small></div>
+<div class="stat"><div id="countTx" style="font-size:22px;font-weight:900;color:#ffcc00">0</div><small>À valider</small></div>
+<div class="stat"><div id="totalMoney" style="font-size:22px;font-weight:900;color:#00e676">0F</div><small>Argent validé</small></div>
+</div>
+<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"><input id="search" placeholder="Chercher ID, tel, ref, date..." style="flex:1" oninput="filter()"><select id="filterType" onchange="filter()"><option value="all">Tous</option><option value="premium">Premiums</option><option value="unlimited">Illimités</option><option value="free">Gratuits</option></select><button class="gray" onclick="loadData()">↻ Refresh</button><button class="blue" onclick="exportCSV()">⬇ Export</button><a href="/app?jonathan" style="text-decoration:none"><button class="green">🚀 ADRYNX ADMIN ILLIMITÉ</button></a><button onclick="logout()" class="gray">Logout</button></div>
+<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><button class="gray" onclick="changePage(-1)">◀ Précédent</button><span id="pageInfo" style="font-size:12px">Page 1</span><button class="gray" onclick="changePage(1)">Suivant ▶</button><small id="pageTotal" style="color:#888"></small></div>
 <div class="card"><b>💸 Paiements en attente - 1000F</b><div id="txs"></div></div>
-<div class="card"><b>👥 Utilisateurs (dernier en haut)</b><div id="users"></div></div>
+<div class="card"><b>✅ Historique paiements validés</b><div id="txsDone"></div></div>
+<div class="card"><b>👥 Utilisateurs (dernier en haut) - 50 par page, prêt pour 500 à 1000+</b><div id="users"></div></div>
 </div>
 <script>
 const TOKEN_KEY='adrynx_admin_token';
 let token=localStorage.getItem(TOKEN_KEY)||'';
-let DB={users:[],transactions:[]};
+let DB={users:[],transactions:[],validated:[]};
+let currentPage=1; const PER_PAGE=50;
 const loginDiv=document.getElementById('login'), panelDiv=document.getElementById('panel');
 async function login(){
   const p=document.getElementById('pwd').value.trim();
@@ -28,20 +38,44 @@ async function loadData(){
   const r=await fetch('/api/admin/data',{headers:{'X-Admin-Token':token}});
   if(r.status!==200){logout(); return;}
   DB=await r.json();
+  if(!DB.validated) DB.validated=[];
   document.getElementById('count').innerText=DB.users.length;
   document.getElementById('countPrem').innerText=DB.users.filter(u=>u.premium).length;
-  document.getElementById('countFree').innerText=DB.users.filter(u=>!u.premium).length;
+  document.getElementById('countFree').innerText=DB.users.filter(u=>!u.premium && !u.unlimited).length;
+  document.getElementById('countUnlim').innerText=DB.users.filter(u=>u.unlimited).length;
   document.getElementById('countTx').innerText=DB.transactions.length;
+  let total=0; DB.validated.forEach(t=>{ total+= parseInt(t.amount||1000) || 0; });
+  document.getElementById('totalMoney').innerText=total+'F';
   render();
 }
 function render(){
-  document.getElementById('txs').innerHTML=DB.transactions.map(t=>`<div class="card" style="background:#222"><b>📱 ${t.tel||'No tel'}</b> - ${t.ref||''}<br><small>${t.date||''} | ID: ${t.user_id||''} | ${t.amount||'1000F'}</small><br><div style="margin-top:6px"><button class="green" onclick="validateAndPrem('${t.id}','${t.user_id}')">✅ VALIDER + PREMIUM</button><button onclick="validateTx('${t.id}')">Juste valider</button></div></div>`).join('')||'<small style=color:#666>Aucun paiement en attente</small>';
-  document.getElementById('users').innerHTML=DB.users.slice().reverse().map(u=>`<div class="urow card" data-search="${(u.id+' '+(u.tel||'')).toLowerCase()}"><div style="display:flex;justify-content:space-between"><div><b>${u.id}</b> ${u.premium?'<span style=color:#ff7a00>[PREMIUM]</span>':u.unlimited?'[ILLIMITÉ]':'[FREE]'}<br><small>${u.date||''} | ${u.messages||0} msgs | ${u.images||0} imgs</small></div><div><button onclick="actionUser('${u.id}','premium')">PREM</button><button class="green" onclick="actionUser('${u.id}','unlimited')">ILLIM</button><button class="gray" onclick="actionUser('${u.id}','ban')">BAN</button><button class="red" onclick="actionUser('${u.id}','delete')">DEL</button></div></div></div>`).join('');
+  document.getElementById('txs').innerHTML=DB.transactions.map(t=>`<div class="card" style="background:#222"><b>📱 ${t.tel||'No tel'}</b> - ${t.ref||''}<br><small>${t.date||''} | ID: ${t.user_id||''} | ${t.amount||'1000F'}</small><br><div style="margin-top:6px"><button class="green" onclick="validateAndPrem('${t.id}','${t.user_id}')">✅ VALIDER + PREMIUM</button><button onclick="validateTx('${t.id}')">Juste valider</button><button class="red" onclick="rejectTx('${t.id}')">Refuser</button></div></div>`).join('')||'<small style=color:#666>Aucun paiement en attente</small>';
+  document.getElementById('txsDone').innerHTML=DB.validated.slice(-20).reverse().map(t=>`<div style="font-size:12px;padding:6px;border-bottom:1px solid #333">✅ ${t.tel||''} - ${t.ref||''} - ${t.amount||'1000F'} - ${t.date||''}</div>`).join('')||'<small style=color:#666>Aucun paiement validé pour le moment</small>';
+  let filtered=DB.users.slice().reverse();
+  let ft=document.getElementById('filterType').value;
+  if(ft==='premium') filtered=filtered.filter(u=>u.premium);
+  if(ft==='unlimited') filtered=filtered.filter(u=>u.unlimited);
+  if(ft==='free') filtered=filtered.filter(u=>!u.premium && !u.unlimited);
+  let q=document.getElementById('search').value.toLowerCase();
+  if(q) filtered=filtered.filter(u=> (u.id+' '+(u.tel||'')+' '+(u.date||'')).toLowerCase().includes(q));
+  let totalPages=Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  if(currentPage>totalPages) currentPage=totalPages;
+  document.getElementById('pageInfo').innerText='Page '+currentPage+' / '+totalPages;
+  document.getElementById('pageTotal').innerText='Total filtré: '+filtered.length+' utilisateurs - Prêt pour 500 à 1000+';
+  let pageUsers=filtered.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+  document.getElementById('users').innerHTML=pageUsers.map(u=>`<div class="urow card" data-search="${(u.id+' '+(u.tel||'')).toLowerCase()}"><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><div><b>${u.id}</b> ${u.premium?'<span style=color:#ff7a00>[PREMIUM]</span>':u.unlimited?'[ILLIMITÉ]':'[FREE]'}<br><small>${u.date||''} | ${u.messages||0} msgs | ${u.images||0} imgs</small></div><div><button onclick="actionUser('${u.id}','premium')">PREM</button><button class="gray" onclick="actionUser('${u.id}','remove_premium')">RETIRER PREM</button><button class="green" onclick="actionUser('${u.id}','unlimited')">ILLIM</button><button class="gray" onclick="actionUser('${u.id}','remove_unlimited')">RETIRER ILLIM</button><button class="gray" onclick="confirmAction('${u.id}','ban')">BAN</button><button class="red" onclick="confirmAction('${u.id}','delete')">DEL</button></div></div></div>`).join('')||'<small>Aucun utilisateur</small>';
+}
+function confirmAction(id,action){
+  let txt=action==='delete' ? 'Es-tu sûr de SUPPRIMER cet utilisateur ? Action définitive.' : 'Es-tu sûr de BANNIR cet utilisateur ?';
+  if(confirm(txt)){ actionUser(id,action); }
 }
 async function actionUser(id,action){await fetch('/api/admin/user',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify({id,action})}); loadData();}
 async function validateTx(id){await fetch('/api/admin/validate',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify({id})}); loadData();}
+async function rejectTx(id){ if(confirm('Refuser ce paiement ?')){ await fetch('/api/admin/reject',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify({id})}); loadData(); } }
 async function validateAndPrem(tid,uid){await actionUser(uid,'premium'); await validateTx(tid);}
-function filter(){let q=document.getElementById('search').value.toLowerCase(); document.querySelectorAll('.urow').forEach(r=>{r.style.display=r.dataset.search.includes(q)?'block':'none';});}
+function filter(){currentPage=1; render();}
+function changePage(d){ currentPage+=d; if(currentPage<1) currentPage=1; render(); }
+function exportCSV(){ let csv='id,tel,date,premium,unlimited,messages,images\n'; DB.users.forEach(u=>{ csv+=`${u.id},${u.tel||''},${u.date||''},${u.premium?'oui':'non'},${u.unlimited?'oui':'non'},${u.messages||0},${u.images||0}\n`; }); let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='adrynx_users.csv'; a.click(); }
 function logout(){localStorage.removeItem(TOKEN_KEY); location.reload();}
 document.getElementById('btnLogin').addEventListener('click',login);
 document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter') login();});
