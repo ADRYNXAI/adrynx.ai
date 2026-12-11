@@ -1,1 +1,89 @@
-{"name":"ADRYNX Community","short_name":"ADRYNX","start_url":"/app","display":"standalone","background_color":"#000","theme_color":"#ff6a00","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "ADRYNX Phoenix Prime",
+  "short_name": "ADRYNX",
+  "description": "ADRYNX Phoenix Prime - L'IA la plus vivante du Congo. Tchat, DreamWeaver, Feed Communaute, PDF, Memoire, Images. Cree par Jonathan Obenda a Brazzaville. Avant-premiere Play Store 1er janvier 2027.",
+  "lang": "fr",
+  "dir": "ltr",
+  "id": "/app",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#ff6a00",
+  "categories": ["education", "productivity", "entertainment", "social"],
+  "display_override": ["window-controls-overlay", "standalone"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tchat ADRYNX",
+      "short_name": "Tchat",
+      "description": "Parler a ADRYNX en mode specialiste",
+      "url": "/app",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Rever avec DreamWeaver",
+      "short_name": "Rever",
+      "description": "Creer ton monde avec DreamWeaver",
+      "url": "/app",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Analyser un PDF",
+      "short_name": "PDF",
+      "description": "Analyser un PDF avec ADRYNX",
+      "url": "/app",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Feed Communaute",
+      "short_name": "Feed",
+      "description": "Voir le Feed Communaute",
+      "url": "/app",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "ADRYNX Phoenix Prime - Accueil"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "ADRYNX Phoenix Prime - Tchat et DreamWeaver"
+    }
+  ],
+  "prefer_related_applications": false
+}
