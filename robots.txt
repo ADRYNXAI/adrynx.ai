@@ -1,4 +1,11 @@
 User-agent: *
 Allow: /
+Allow: /app
+Allow: /pay
+Disallow: /admin
+Disallow: /api/admin
+Disallow: /api/
+Disallow: /settings
+Disallow: /tmp/
 
 Sitemap: https://adrynx-ai.onrender.com/sitemap.xml
