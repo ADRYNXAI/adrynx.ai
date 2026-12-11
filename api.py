@@ -1,18 +1,35 @@
 from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse
-import sqlite3, time, os, uuid, urllib.request, urllib.parse, re, json
+import sqlite3, time, os, uuid, urllib.request, urllib.parse, re, json, hashlib, random
 app = FastAPI(title="ADRYNX PHOENIX PRIME V16")
 adminPassword = "ADRYNX2026"
 adminToken = "adrynxboss2026"
 ramMemoire = {}
 postsMemoire = []
+dreamMondesMemoire = {}
+webCacheMemoire = {}
+likesMemoire = {}
+commentairesMemoire = {}
 def getCon(db):
     return sqlite3.connect(db, timeout=10)
+def aujourdhui():
+    return time.strftime("%Y-%m-%d")
+def maintenant():
+    return time.strftime("%Y-%m-%d %H:%M")
+def nettoyerTexte(t):
+    if t is None:
+        return ""
+    s = str(t).strip()
+    s = s.replace("\r", " ")
+    s = s.replace("\n", " ")
+    while "  " in s:
+        s = s.replace("  ", " ")
+    return s[:4000]
 def checkLimit(uid):
     try:
         con = getCon("memoire.db")
         con.execute("CREATE TABLE IF NOT EXISTS limits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
-        today = time.strftime("%Y-%m-%d")
+        today = aujourdhui()
         r = con.execute("SELECT count FROM limits WHERE userId=? AND date=?", (uid, today)).fetchone()
         con.close()
         return r[0] if r else 0
@@ -22,12 +39,42 @@ def bumpLimit(uid):
     try:
         con = getCon("memoire.db")
         con.execute("CREATE TABLE IF NOT EXISTS limits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
-        today = time.strftime("%Y-%m-%d")
+        today = aujourdhui()
         con.execute("INSERT INTO limits VALUES (?,?,1) ON CONFLICT(userId,date) DO UPDATE SET count=count+1", (uid, today))
         con.commit()
         con.close()
     except:
         pass
+def checkImages(uid):
+    try:
+        con = getCon("memoire.db")
+        con.execute("CREATE TABLE IF NOT EXISTS imagesLimits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
+        today = aujourdhui()
+        r = con.execute("SELECT count FROM imagesLimits WHERE userId=? AND date=?", (uid, today)).fetchone()
+        con.close()
+        return r[0] if r else 0
+    except:
+        return 0
+def bumpImages(uid):
+    try:
+        con = getCon("memoire.db")
+        con.execute("CREATE TABLE IF NOT EXISTS imagesLimits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
+        today = aujourdhui()
+        con.execute("INSERT INTO imagesLimits VALUES (?,?,1) ON CONFLICT(userId,date) DO UPDATE SET count=count+1", (uid, today))
+        con.commit()
+        con.close()
+    except:
+        pass
+def estPremium(uid):
+    try:
+        con = getCon("memoire.db")
+        r = con.execute("SELECT premium, unlimited FROM users WHERE id=?", (uid,)).fetchone()
+        con.close()
+        if r and (r[0] == 1 or r[1] == 1):
+            return True
+        return False
+    except:
+        return False
 def initDb():
     con = getCon("settings.db")
     con.execute("CREATE TABLE IF NOT EXISTS settings (userId TEXT PRIMARY KEY, style TEXT, chaleur TEXT, enthousiasme TEXT, emojis TEXT, couleur TEXT, memoire TEXT)")
@@ -37,8 +84,15 @@ def initDb():
     con.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, tel TEXT, date TEXT, premium INTEGER, unlimited INTEGER, messages INTEGER, images INTEGER)")
     con.execute("CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, userId TEXT, tel TEXT, ref TEXT, amount TEXT, date TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS limits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
+    con.execute("CREATE TABLE IF NOT EXISTS imagesLimits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
     con.execute("CREATE TABLE IF NOT EXISTS memoireLongue (userId TEXT, fait TEXT, valeur TEXT, date TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS memoireDiscussion (userId TEXT, role TEXT, texte TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS dreamMondes (userId TEXT PRIMARY KEY, monde TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS dreamHistorique (userId TEXT, action TEXT, prompt TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS webCache (question TEXT PRIMARY KEY, reponse TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS pdfHistorique (userId TEXT, nom TEXT, theme TEXT, synthese TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS communityPosts (id TEXT PRIMARY KEY, userId TEXT, salon TEXT, question TEXT, reponse TEXT, anonyme INTEGER, likes INTEGER, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS communityCommentaires (id TEXT PRIMARY KEY, postId TEXT, userId TEXT, texte TEXT, date TEXT)")
     con.commit()
     con.close()
 initDb()
@@ -47,7 +101,7 @@ def getRam(uid):
 def addRam(uid, role, texte):
     liste = ramMemoire.get(uid, [])
     liste.append({"role": role, "texte": texte})
-    ramMemoire[uid] = liste[-12:]
+    ramMemoire[uid] = liste[-16:]
 def getRom(uid):
     try:
         con = getCon("memoire.db")
@@ -59,7 +113,15 @@ def getRom(uid):
 def saveRom(uid, fait, valeur):
     try:
         con = getCon("memoire.db")
-        con.execute("INSERT INTO memoireLongue VALUES (?,?,?,?)", (uid, fait, valeur, time.strftime("%Y-%m-%d")))
+        con.execute("INSERT INTO memoireLongue VALUES (?,?,?,?)", (uid, fait, valeur, aujourdhui()))
+        con.commit()
+        con.close()
+    except:
+        pass
+def supprimerRomFait(uid, fait):
+    try:
+        con = getCon("memoire.db")
+        con.execute("DELETE FROM memoireLongue WHERE userId=? AND fait=?", (uid, fait))
         con.commit()
         con.close()
     except:
@@ -76,6 +138,10 @@ def extraireFaits(uid, message):
         saveRom(uid, "profil", message)
     if "mon reve" in bas or "dreamweaver" in bas or "j imagine" in bas or "j reve" in bas:
         saveRom(uid, "reve", message)
+    if "mon budget" in bas or "mon salaire" in bas or "je gagne" in bas:
+        saveRom(uid, "budget", message)
+    if "mon ecole" in bas or "mon lycee" in bas or "ma classe" in bas:
+        saveRom(uid, "ecole", message)
 def devinerThemeServeur(texte):
     bas = str(texte or "").lower()
     aChiffre = re.search("[0-9]", bas) is not None
@@ -100,6 +166,10 @@ def devinerThemeServeur(texte):
         return "Image"
     if "sport" in bas or "football" in bas or "basket" in bas:
         return "Sport"
+    if "priere" in bas or "dieu" in bas or "foi" in bas:
+        return "Foi"
+    if "histoire" in bas or "congo" in bas or "afrique" in bas:
+        return "Histoire"
     return "Discussion libre"
 def methodeSpecialiste(theme):
     if theme == "Mathématiques":
@@ -116,7 +186,26 @@ def methodeSpecialiste(theme):
         return "Tu es un spécialiste en Santé, avec prudence. Méthode obligatoire : expliquer simplement, donner les signes à surveiller, conseiller de voir un médecin si nécessaire, ne jamais inventer un diagnostic, proposer des actions simples et sûres."
     if theme == "Agriculture":
         return "Tu es un spécialiste certifié en Agriculture au Congo. Méthode obligatoire : étapes concrètes, calendrier, coût, rendement, erreurs à éviter. Parler pour Brazzaville et le Congo."
+    if theme == "Musique":
+        return "Tu es un spécialiste en Musique au Congo. Méthode obligatoire : rythme, paroles, structure, conseil pour progresser, exemple concret."
+    if theme == "Sport":
+        return "Tu es un spécialiste en Sport. Méthode obligatoire : échauffement, exercice, progression, sécurité, action pour demain."
     return "Tu es ADRYNX, spécialiste du thème choisi. Méthode obligatoire : comprendre le vrai besoin, répondre avec une méthode vérifiable, donner une action concrète, ne jamais inventer une information. Check-list qualité : besoin compris, réponse vérifiable, action concrète, pas d invention."
+def calculerMathsSimple(message):
+    try:
+        bas = message.lower().replace("combien font", "").replace("combien fait", "").replace("calculer", "").replace("calcule", "").replace("?", "").strip()
+        bas = bas.replace("plus", "+").replace("moins", "-").replace("fois", "*").replace("multiplie par", "*").replace("divise par", "/").replace("x", "*")
+        bas = re.sub(r"[^0-9+\-*/(). ]", "", bas)
+        if bas and re.search("[0-9]", bas) and re.search("[+\\-*/]", bas):
+            resultat = eval(bas, {"__builtins__": {}}, {})
+            return str(bas) + " = " + str(resultat)
+        return ""
+    except:
+        return ""
+def verifierReponseMaths(reponse, calcul):
+    if not calcul:
+        return ""
+    return " Vérification automatique : " + calcul + " . Vérifie avec le calcul inverse pour être sûr."
 def construireContexte(uid, message, theme):
     rom = getRom(uid)
     ram = getRam(uid)
@@ -131,6 +220,84 @@ def construireContexte(uid, message, theme):
             contexte += m["role"] + " : " + m["texte"] + " . "
     contexte += "Nouveau message : " + message + " Thème spécialiste : " + theme
     return contexte
+def getMondeDream(uid):
+    if uid in dreamMondesMemoire:
+        return dreamMondesMemoire[uid]
+    try:
+        con = getCon("memoire.db")
+        r = con.execute("SELECT monde FROM dreamMondes WHERE userId=?", (uid,)).fetchone()
+        con.close()
+        if r and r[0]:
+            monde = json.loads(r[0])
+            dreamMondesMemoire[uid] = monde
+            return monde
+    except:
+        pass
+    return {}
+def sauverMondeDream(uid, monde):
+    dreamMondesMemoire[uid] = monde
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT OR REPLACE INTO dreamMondes VALUES (?,?,?)", (uid, json.dumps(monde, ensure_ascii=False), aujourdhui()))
+        con.commit()
+        con.close()
+    except:
+        pass
+def creerMondeDream(uid, reve):
+    monde = {"reve": nettoyerTexte(reve), "ville": "Ville ADRYNX", "tour": "Tour Phenix ADRYNX 600m, doree et orange", "fleuve": "Fleuve qui traverse la ville, comme a Brazzaville", "montagnes": "Montagnes et forets autour de la ville", "style": "4K, vue aerienne, jardins verticaux, panneaux solaires, voitures volantes", "habitants": "Humains, robots, creatures extraterrestres qui cohabitent", "lieuActuel": "Vue aerienne de toute la ville", "personnageSuivi": "Aucun pour l instant", "etape": 1}
+    sauverMondeDream(uid, monde)
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT INTO dreamHistorique VALUES (?,?,?,?)", (uid, "creer", nettoyerTexte(reve), maintenant()))
+        con.commit()
+        con.close()
+    except:
+        pass
+    saveRom(uid, "monde DreamWeaver", nettoyerTexte(reve)[:500])
+    return monde
+def continuerMondeDream(uid, action, reve):
+    monde = getMondeDream(uid)
+    if not monde:
+        monde = creerMondeDream(uid, reve or "Ville futuriste ADRYNX")
+    monde["etape"] = int(monde.get("etape", 1)) + 1
+    if action == "zoom":
+        monde["lieuActuel"] = "Zoom sur un batiment, details architecture, interieur, activites"
+        monde["zoom"] = "Zoom actif sur Tour Phenix"
+    if action == "montagnes":
+        monde["lieuActuel"] = "Montagnes autour de la ville, randonnee, paysages"
+        monde["lieu"] = "Montagnes"
+    if action == "personnage":
+        monde["lieuActuel"] = "Suivre un personnage, activites quotidiennes"
+        monde["personnageSuivi"] = "Personnage principal de la ville, travail, loisirs, interactions"
+    if action == "interieur":
+        monde["lieuActuel"] = "Interieur de la Tour Phenix, salons, jardins, vue sur le fleuve"
+    if action == "plusgrand":
+        monde["lieuActuel"] = "Ville agrandie, plus de quartiers, plus de tours, plus de vie"
+        monde["ville"] = "Ville ADRYNX agrandie, plusieurs kilometres"
+    if action == "nuit":
+        monde["lieuActuel"] = "Ville la nuit, lumieres dorees, ciel etoile"
+        monde["ambiance"] = "Nuit, lumieres"
+    sauverMondeDream(uid, monde)
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT INTO dreamHistorique VALUES (?,?,?,?)", (uid, action, nettoyerTexte(reve), maintenant()))
+        con.commit()
+        con.close()
+    except:
+        pass
+    return monde
+def promptImageDream(monde):
+    base = "Ville futuriste ADRYNX en 4K, ultra detaillee, vue aerienne, "
+    base += "Ville : " + str(monde.get("ville", "")) + ", "
+    base += "Tour : " + str(monde.get("tour", "")) + ", "
+    base += "Fleuve : " + str(monde.get("fleuve", "")) + ", "
+    base += "Montagnes : " + str(monde.get("montagnes", "")) + ", "
+    base += "Style : " + str(monde.get("style", "")) + ", "
+    base += "Habitants : " + str(monde.get("habitants", "")) + ", "
+    base += "Lieu actuel : " + str(monde.get("lieuActuel", "")) + ", "
+    base += "Reve : " + str(monde.get("reve", "")) + ", "
+    base += "Ciel clair et bleu, nuages blancs, lumiere cinematique, details nets, qualite 4K."
+    return base
 try:
     import adrynx as cerveau
     print("ADRYNX INIT V2.7: Intelligence infinie branchee")
@@ -145,6 +312,14 @@ def appelerCerveau(contexte, mode, uid):
             cle = "user" + chr(95) + "id"
             return cerveau.repondre(contexte, mode=mode, **{cle: uid})
     return "ADRYNX respire, cerveau en pause, reessaie."
+def genererImageReelle(promptImage, uid):
+    try:
+        cleImage = os.environ.get("IMAGE" + chr(95) + "API" + chr(95) + "KEY", "")
+        if not cleImage:
+            return {"ok": False, "raison": "cle image non configuree", "promptImage": promptImage}
+        return {"ok": False, "raison": "branchement image a activer avec ta cle", "promptImage": promptImage}
+    except Exception as e:
+        return {"ok": False, "raison": str(e)[:80], "promptImage": promptImage}
 def safeFile(name):
     if name and os.path.exists(name):
         return FileResponse(name)
@@ -193,7 +368,19 @@ def mani():
     return safeFile("manifest.json")
 @app.get("/api/health")
 def health():
-    return {"ok": True, "intelligence": "branchee" if cerveau else "coupee", "version": "V16 Pro Specialiste plus Recherche Vivante"}
+    return {"ok": True, "intelligence": "branchee" if cerveau else "coupee", "version": "V16 Pro Specialiste plus Recherche Vivante plus DreamWeaver V2", "routes": ["chat", "web search", "upload pdf", "memoire", "dream image", "community", "settings", "utilisation"]}
+@app.get("/api/stats")
+def stats():
+    try:
+        con = getCon("memoire.db")
+        nbUsers = con.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        nbMemoire = con.execute("SELECT COUNT(*) FROM memoireLongue").fetchone()[0]
+        nbDream = con.execute("SELECT COUNT(*) FROM dreamMondes").fetchone()[0]
+        nbPosts = con.execute("SELECT COUNT(*) FROM communityPosts").fetchone()[0]
+        con.close()
+        return {"users": nbUsers, "memoire": nbMemoire, "mondes": nbDream, "posts": nbPosts, "version": "V16"}
+    except Exception as e:
+        return {"users": 0, "memoire": 0, "mondes": 0, "posts": 0, "erreur": str(e)[:80]}
 @app.post("/api/admin/login")
 async def adminLogin(req: Request):
     d = await req.json()
@@ -209,10 +396,7 @@ def adminData(req: Request):
     users = con.execute("SELECT * FROM users").fetchall()
     txs = con.execute("SELECT * FROM transactions").fetchall()
     con.close()
-    return {
-        "users": [{"id": r[0], "tel": r[1], "date": r[2], "premium": bool(r[3]), "unlimited": bool(r[4]), "messages": r[5], "images": r[6]} for r in users],
-        "transactions": [{"id": r[0], "userId": r[1], "tel": r[2], "ref": r[3], "amount": r[4], "date": r[5]} for r in txs]
-    }
+    return {"users": [{"id": r[0], "tel": r[1], "date": r[2], "premium": bool(r[3]), "unlimited": bool(r[4]), "messages": r[5], "images": r[6]} for r in users], "transactions": [{"id": r[0], "userId": r[1], "tel": r[2], "ref": r[3], "amount": r[4], "date": r[5]} for r in txs]}
 @app.post("/api/admin/user")
 async def adminUser(req: Request):
     token = req.headers.get("x-admin-token")
@@ -248,7 +432,7 @@ async def chat(req: Request):
     try:
         d = await req.json()
         uid = str(d.get("userId", d.get("user", "anon")))[:50]
-        if checkLimit(uid) >= 25 and not d.get("isVip", False):
+        if checkLimit(uid) >= 25 and not d.get("isVip", False) and not estPremium(uid):
             return {"reponse": "Limite 25 sur 25. Premium 1000F par semaine sur /pay - MTN 061174945"}
         message = str(d.get("message", ""))[:2000]
         theme = str(d.get("theme", "") or "").strip()
@@ -269,11 +453,75 @@ async def chat(req: Request):
         addRam(uid, "user", message)
         contexte = construireContexte(uid, message, theme)
         rep = appelerCerveau(contexte, mode, uid)
+        if theme == "Mathématiques":
+            calcul = calculerMathsSimple(message)
+            if calcul:
+                rep = rep + verifierReponseMaths(rep, calcul)
+        if theme == "DreamWeaver":
+            monde = getMondeDream(uid)
+            if not monde:
+                monde = creerMondeDream(uid, message)
+            rep = rep + " Monde garde en memoire : " + str(monde.get("ville", "")) + ", " + str(monde.get("tour", "")) + ". Choix : 1 Zoomer sur un batiment, 2 Explorer les montagnes, 3 Suivre un personnage."
         addRam(uid, "assistant", rep)
         bumpLimit(uid)
         return {"reponse": rep, "theme": theme, "specialiste": True}
     except Exception as e:
         return {"reponse": "ADRYNX respire, reessaie : " + str(e)[:80]}
+@app.post("/api/dream/image")
+async def dreamImage(req: Request):
+    try:
+        d = await req.json()
+        uid = str(d.get("userId", "anon"))[:50]
+        reve = str(d.get("reve", d.get("message", d.get("prompt", ""))))[:1000]
+        action = str(d.get("action", "creer")).lower().strip()
+        if action in ["1", "zoom", "zoomer"]:
+            action = "zoom"
+        if action in ["2", "montagnes", "explorer"]:
+            action = "montagnes"
+        if action in ["3", "personnage", "suivre"]:
+            action = "personnage"
+        if action == "creer":
+            if not reve:
+                return {"reponse": "Chef, decris moi ton reve, ta ville, ton monde, et je le cree."}
+            monde = creerMondeDream(uid, reve)
+        else:
+            monde = continuerMondeDream(uid, action, reve)
+        promptImage = promptImageDream(monde)
+        texte = appelerCerveau("Tu es DreamWeaver. Decris ce monde en francais simple, avec les sens, puis propose 3 choix : Zoomer, Explorer les montagnes, Suivre un personnage. Monde : " + str(monde), "dream", uid)
+        resultatImage = genererImageReelle(promptImage, uid)
+        bumpImages(uid)
+        return {"reponse": texte, "monde": monde, "promptImage": promptImage, "image": resultatImage, "choix": [{"id": "zoom", "label": "Zoomer sur un batiment"}, {"id": "montagnes", "label": "Explorer les montagnes"}, {"id": "personnage", "label": "Suivre un personnage"}, {"id": "plusgrand", "label": "Rendre plus grand"}, {"id": "interieur", "label": "Montrer l interieur"}, {"id": "nuit", "label": "Voir la nuit"}]}
+    except Exception as e:
+        return {"reponse": "Chef, DreamWeaver respire, reessaie. " + str(e)[:80], "monde": {}, "promptImage": ""}
+@app.get("/api/dream/monde/{userId}")
+def getDreamMonde(userId: str):
+    monde = getMondeDream(userId)
+    if not monde:
+        return {"monde": {}, "existe": False}
+    return {"monde": monde, "existe": True, "promptImage": promptImageDream(monde)}
+@app.post("/api/dream/effacer")
+async def effacerDream(req: Request):
+    d = await req.json()
+    uid = str(d.get("userId", "anon"))
+    dreamMondesMemoire.pop(uid, None)
+    try:
+        con = getCon("memoire.db")
+        con.execute("DELETE FROM dreamMondes WHERE userId=?", (uid,))
+        con.execute("DELETE FROM dreamHistorique WHERE userId=?", (uid,))
+        con.commit()
+        con.close()
+    except:
+        pass
+    return {"ok": True}
+@app.get("/api/dream/historique/{userId}")
+def historiqueDream(userId: str):
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT action, prompt, date FROM dreamHistorique WHERE userId=? ORDER BY date DESC LIMIT 20", (userId,)).fetchall()
+        con.close()
+        return {"historique": [{"action": r[0], "prompt": r[1], "date": r[2]} for r in rows]}
+    except:
+        return {"historique": []}
 def chercherWeb(query):
     try:
         q = urllib.parse.quote(query)
@@ -291,6 +539,28 @@ def chercherWeb(query):
         return resultats
     except Exception as e:
         return [{"titre": "Recherche indisponible, réessaie", "lien": "", "erreur": str(e)[:60]}]
+def getWebCache(question):
+    try:
+        if question in webCacheMemoire:
+            return webCacheMemoire[question]
+        con = getCon("memoire.db")
+        r = con.execute("SELECT reponse FROM webCache WHERE question=?", (question,)).fetchone()
+        con.close()
+        if r:
+            webCacheMemoire[question] = r[0]
+            return r[0]
+    except:
+        pass
+    return ""
+def sauverWebCache(question, reponse):
+    webCacheMemoire[question] = reponse
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT OR REPLACE INTO webCache VALUES (?,?,?)", (question, reponse, aujourdhui()))
+        con.commit()
+        con.close()
+    except:
+        pass
 @app.post("/api/web/search")
 async def webSearch(req: Request):
     try:
@@ -300,6 +570,9 @@ async def webSearch(req: Request):
         theme = str(d.get("theme", "Discussion libre"))
         if not query:
             return {"reponse": "Chef, dis moi quoi vérifier sur le web."}
+        cache = getWebCache(query)
+        if cache:
+            return {"reponse": cache, "sources": [], "theme": theme, "cache": True}
         resultats = chercherWeb(query)
         contexte = methodeSpecialiste(theme) + " Voici des résultats de recherche web pour vérifier. Fais une synthèse de spécialiste, compare les sources, dis si elles sont d accord ou pas, donne les sources. Ne jamais inventer. Question : " + query + " Résultats : " + str(resultats)[:3000]
         rep = appelerCerveau(contexte, "general", uid)
@@ -309,7 +582,8 @@ async def webSearch(req: Request):
         if "duckduckgo" not in rep.lower() and "source" not in rep.lower():
             rep = rep + " Sources vérifiées : " + texteSources
         saveRom(uid, "recherche web", query + " : " + rep[:500])
-        return {"reponse": rep, "sources": resultats, "theme": theme}
+        sauverWebCache(query, rep)
+        return {"reponse": rep, "sources": resultats, "theme": theme, "cache": False}
     except Exception as e:
         return {"reponse": "Chef, la recherche web a échoué, réessaie. " + str(e)[:80]}
 def extrairePdfTexte(chemin):
@@ -323,7 +597,21 @@ def extrairePdfTexte(chemin):
         doc.close()
     except Exception:
         pass
-    return texte.strip()[:12000]
+    return texte.strip()[:15000]
+def decouperChapitres(texte):
+    lignes = texte.split("\n")
+    chapitres = []
+    actuel = ""
+    for ligne in lignes:
+        if len(ligne.strip()) > 3 and len(ligne.strip()) < 80 and (ligne.strip().isupper() or ligne.strip().startswith("Chapitre") or ligne.strip().startswith("CHAPITRE")):
+            if actuel:
+                chapitres.append(actuel[:2000])
+            actuel = ligne + "\n"
+        else:
+            actuel += ligne + "\n"
+    if actuel:
+        chapitres.append(actuel[:2000])
+    return chapitres[:5]
 @app.post("/api/upload-pdf")
 async def uploadPdf(file: UploadFile = File(...)):
     chemin = None
@@ -340,9 +628,17 @@ async def uploadPdf(file: UploadFile = File(...)):
         if not texte:
             return {"reponse": "Chef, je n ai pas pu lire ce PDF. Il est peut etre scanne en image, ou protege. Essaie un autre PDF avec du vrai texte."}
         theme = devinerThemeServeur(texte[:2000] + " " + (file.filename or ""))
-        prompt = methodeSpecialiste(theme) + " Voici le texte d un PDF que l utilisateur vient d envoyer. Fais une synthèse en français simple, clair, avec les points importants en liste, puis 3 actions concrètes, puis 3 questions pour vérifier la compréhension. Thème spécialiste : " + theme + " Texte :\n\n" + texte
+        chapitres = decouperChapitres(texte)
+        prompt = methodeSpecialiste(theme) + " Voici le texte d un PDF que l utilisateur vient d envoyer. Fais une synthèse en français simple, clair, avec les points importants en liste, puis 3 actions concrètes, puis 3 questions pour vérifier la compréhension. Thème spécialiste : " + theme + " Texte :\n\n" + texte[:12000]
         rep = appelerCerveau(prompt, "general", "pdfuser")
-        return {"reponse": rep, "theme": theme}
+        try:
+            con = getCon("memoire.db")
+            con.execute("INSERT INTO pdfHistorique VALUES (?,?,?,?,?)", ("pdfuser", file.filename or "pdf", theme, rep[:2000], maintenant()))
+            con.commit()
+            con.close()
+        except:
+            pass
+        return {"reponse": rep, "theme": theme, "chapitres": len(chapitres), "mots": len(texte.split())}
     except Exception as e:
         return {"reponse": "Erreur PDF : " + str(e)[:100]}
     finally:
@@ -351,9 +647,33 @@ async def uploadPdf(file: UploadFile = File(...)):
                 os.remove(chemin)
             except:
                 pass
+@app.get("/api/pdf/historique")
+def pdfHistorique():
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT nom, theme, synthese, date FROM pdfHistorique ORDER BY date DESC LIMIT 10").fetchall()
+        con.close()
+        return {"historique": [{"nom": r[0], "theme": r[1], "synthese": r[2], "date": r[3]} for r in rows]}
+    except:
+        return {"historique": []}
 @app.post("/api/pay/request")
 async def payReq(req: Request):
     return {"ok": True, "mtn": "061174945", "nom": "OBENDA JONATHAN"}
+@app.post("/api/pay/creer-transaction")
+async def payCreer(req: Request):
+    d = await req.json()
+    uid = str(d.get("userId", "anon"))
+    tel = str(d.get("tel", ""))
+    montant = str(d.get("amount", "1000"))
+    ref = "ADRYNX" + uuid.uuid4().hex[:8].upper()
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT INTO transactions VALUES (?,?,?,?,?,?)", (uuid.uuid4().hex, uid, tel, ref, montant, maintenant()))
+        con.commit()
+        con.close()
+    except:
+        pass
+    return {"ok": True, "ref": ref, "mtn": "061174945", "nom": "OBENDA JONATHAN", "montant": montant}
 @app.get("/api/settings/{userId}")
 def getSettings(userId: str):
     con = getCon("settings.db")
@@ -373,12 +693,13 @@ async def saveSettings(req: Request):
     return {"ok": True}
 @app.get("/api/utilisation/{userId}")
 def utilisation(userId: str):
-    return {"limite": str(checkLimit(userId)) + "/25 aujourd hui", "reset": "Demain 00:00 Brazzaville", "credits": "Gratuit"}
+    return {"limite": str(checkLimit(userId)) + "/25 aujourd hui", "reset": "Demain 00:00 Brazzaville", "credits": "Gratuit", "images": str(checkImages(userId)) + " aujourd hui", "premium": estPremium(userId)}
 @app.get("/api/memoire/{userId}")
 def voirMemoire(userId: str):
     rom = getRom(userId)
     ram = getRam(userId)
-    return {"rom": [{"fait": f, "valeur": v} for f, v in rom], "ram": ram}
+    monde = getMondeDream(userId)
+    return {"rom": [{"fait": f, "valeur": v} for f, v in rom], "ram": ram, "monde": monde}
 @app.post("/api/memoire/ajouter")
 async def ajouterMemoire(req: Request):
     d = await req.json()
@@ -407,6 +728,17 @@ async def validerMemoire(req: Request):
     if synthese:
         saveRom(uid, "synthese validee", synthese[:1000])
     return {"ok": True, "synthese": synthese}
+@app.post("/api/memoire/corriger")
+async def corrigerMemoire(req: Request):
+    d = await req.json()
+    uid = str(d.get("userId", "anon"))
+    fait = str(d.get("fait", ""))
+    nouvelleValeur = str(d.get("valeur", d.get("nouvelle", "")))
+    if fait and nouvelleValeur:
+        supprimerRomFait(uid, fait)
+        saveRom(uid, fait, nouvelleValeur)
+        return {"ok": True, "fait": fait, "valeur": nouvelleValeur}
+    return {"ok": False, "message": "Chef, dis moi quel fait corriger et la nouvelle valeur."}
 @app.post("/api/memoire/effacer")
 async def effacerMemoire(req: Request):
     d = await req.json()
@@ -419,26 +751,140 @@ async def effacerMemoire(req: Request):
     return {"ok": True}
 @app.get("/api/community/feed")
 def communityFeed():
-    return [{"uid": p.get("userId", "anon")[:8], "time": p.get("date", ""), "q": p.get("q", ""), "r": p.get("r", ""), "salon": p.get("salon", "")} for p in postsMemoire[-20:]]
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT id, userId, salon, question, reponse, anonyme, likes, date FROM communityPosts ORDER BY date DESC LIMIT 20").fetchall()
+        con.close()
+        if rows:
+            return [{"id": r[0], "uid": r[1][:8] if r[5] == 0 else "Anonyme", "time": r[7], "q": r[3], "r": r[4], "salon": r[2], "likes": r[6]} for r in rows]
+    except:
+        pass
+    return [{"uid": p.get("userId", "anon")[:8], "time": p.get("date", ""), "q": p.get("q", ""), "r": p.get("r", ""), "salon": p.get("salon", ""), "likes": 0} for p in postsMemoire[-20:]]
 @app.post("/api/community/post")
 async def communityPost(req: Request):
     d = await req.json()
     salon = str(d.get("salon", "") or "").strip()
     if not salon:
         salon = devinerThemeServeur(str(d.get("q", "")))
-    postsMemoire.append({"userId": str(d.get("userId", "anon")), "q": str(d.get("q", "")), "r": str(d.get("r", "")), "salon": salon, "date": time.strftime("%Y-%m-%d %H:%M")})
-    return {"ok": True, "salon": salon}
+    anonyme = 1 if d.get("anonyme", False) else 0
+    postId = uuid.uuid4().hex
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT INTO communityPosts VALUES (?,?,?,?,?,?,?,?)", (postId, str(d.get("userId", "anon")), salon, str(d.get("q", "")), str(d.get("r", "")), anonyme, 0, maintenant()))
+        con.commit()
+        con.close()
+    except:
+        pass
+    postsMemoire.append({"userId": str(d.get("userId", "anon")), "q": str(d.get("q", "")), "r": str(d.get("r", "")), "salon": salon, "date": maintenant(), "id": postId, "anonyme": anonyme})
+    return {"ok": True, "salon": salon, "id": postId}
+@app.post("/api/community/like")
+async def communityLike(req: Request):
+    d = await req.json()
+    postId = str(d.get("id", d.get("postId", "")))
+    try:
+        con = getCon("memoire.db")
+        con.execute("UPDATE communityPosts SET likes=likes+1 WHERE id=?", (postId,))
+        con.commit()
+        r = con.execute("SELECT likes FROM communityPosts WHERE id=?", (postId,)).fetchone()
+        con.close()
+        return {"ok": True, "likes": r[0] if r else 1}
+    except:
+        likesMemoire[postId] = likesMemoire.get(postId, 0) + 1
+        return {"ok": True, "likes": likesMemoire[postId]}
+@app.post("/api/community/comment")
+async def communityComment(req: Request):
+    d = await req.json()
+    postId = str(d.get("postId", d.get("id", "")))
+    texte = nettoyerTexte(str(d.get("texte", d.get("commentaire", ""))))
+    uid = str(d.get("userId", "anon"))
+    if not texte:
+        return {"ok": False, "message": "Chef, écris ton commentaire."}
+    cid = uuid.uuid4().hex
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT INTO communityCommentaires VALUES (?,?,?,?,?)", (cid, postId, uid, texte, maintenant()))
+        con.commit()
+        con.close()
+    except:
+        pass
+    if postId not in commentairesMemoire:
+        commentairesMemoire[postId] = []
+    commentairesMemoire[postId].append({"texte": texte, "date": maintenant(), "uid": uid[:8]})
+    return {"ok": True, "id": cid}
+@app.get("/api/community/commentaires/{postId}")
+def communityCommentaires(postId: str):
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT userId, texte, date FROM communityCommentaires WHERE postId=? ORDER BY date ASC", (postId,)).fetchall()
+        con.close()
+        if rows:
+            return {"commentaires": [{"uid": r[0][:8], "texte": r[1], "date": r[2]} for r in rows]}
+    except:
+        pass
+    return {"commentaires": commentairesMemoire.get(postId, [])}
+@app.get("/api/community/questions")
+def communityQuestions():
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT question, salon, date FROM communityPosts WHERE question != '' ORDER BY date DESC LIMIT 20").fetchall()
+        con.close()
+        return {"questions": [{"q": r[0], "salon": r[1], "date": r[2]} for r in rows]}
+    except:
+        return {"questions": []}
+@app.get("/api/community/salons")
+def communitySalons():
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT salon, COUNT(*) FROM communityPosts GROUP BY salon ORDER BY COUNT(*) DESC").fetchall()
+        con.close()
+        if rows:
+            return {"salons": [{"nom": r[0], "count": r[1]} for r in rows]}
+    except:
+        pass
+    compte = {}
+    for p in postsMemoire:
+        s = p.get("salon", "Discussion libre")
+        compte[s] = compte.get(s, 0) + 1
+    return {"salons": [{"nom": k, "count": v} for k, v in compte.items()]}
 @app.get("/api/community/astuces")
 def communityAstuces():
-    return [{"t": "Vente WhatsApp", "c": "Réponds en moins de 5 minutes, avec prix clair et photo."}, {"t": "Code", "c": "Teste ton code petit à petit, ne change pas tout d un coup."}, {"t": "Maths", "c": "Montre les étapes, puis vérifie avec le calcul inverse."}]
+    return [{"t": "Vente WhatsApp", "c": "Réponds en moins de 5 minutes, avec prix clair et photo."}, {"t": "Code", "c": "Teste ton code petit à petit, ne change pas tout d un coup."}, {"t": "Maths", "c": "Montre les étapes, puis vérifie avec le calcul inverse."}, {"t": "DreamWeaver", "c": "Décris ton monde avec les sens, puis choisis Zoom, Montagnes ou Personnage."}, {"t": "Mémoire", "c": "Dis Oui pour graver, Non pour corriger, jamais de contradiction."}]
 @app.get("/api/community/top")
 def communityTop():
+    try:
+        con = getCon("memoire.db")
+        rows = con.execute("SELECT userId, COUNT(*) FROM communityPosts GROUP BY userId ORDER BY COUNT(*) DESC LIMIT 10").fetchall()
+        con.close()
+        if rows:
+            return [{"uid": r[0][:8], "count": r[1]} for r in rows]
+    except:
+        pass
     compte = {}
     for p in postsMemoire:
         uid = p.get("userId", "anon")
         compte[uid] = compte.get(uid, 0) + 1
     liste = sorted(compte.items(), key=lambda x: x[1], reverse=True)[:10]
     return [{"uid": k[:8], "count": v} for k, v in liste]
+@app.post("/api/community/pont-anonyme")
+async def pontAnonyme(req: Request):
+    d = await req.json()
+    question = nettoyerTexte(str(d.get("question", d.get("q", ""))))
+    salon = str(d.get("salon", "") or "").strip()
+    if not question:
+        return {"ok": False, "message": "Chef, écris ta question pour la communauté."}
+    if not salon:
+        salon = devinerThemeServeur(question)
+    reponse = appelerCerveau("Tu es ADRYNX communauté. Réponds à cette question en mode spécialiste, simple, avec action concrète. Question : " + question, "general", "communaute")
+    postId = uuid.uuid4().hex
+    try:
+        con = getCon("memoire.db")
+        con.execute("INSERT INTO communityPosts VALUES (?,?,?,?,?,?,?,?)", (postId, "anonyme", salon, question, reponse[:2000], 1, 0, maintenant()))
+        con.commit()
+        con.close()
+    except:
+        pass
+    postsMemoire.append({"userId": "anonyme", "q": question, "r": reponse[:2000], "salon": salon, "date": maintenant(), "id": postId, "anonyme": 1})
+    return {"ok": True, "salon": salon, "id": postId, "reponse": reponse[:2000]}
 try:
     from community import router as communityRouter
     methode = getattr(app, "include" + chr(95) + "router")
