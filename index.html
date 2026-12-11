@@ -1,5 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ADRYNX Community</title><link rel="manifest" href="/manifest.json">
+<title>ADRYNX Community</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000"><meta name="description" content="ADRYNX - Ton studio IA, Tchat, DreamWeaver, Feed Communaute, PDF, Memoire. Cree par Jonathan Obenda.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}body{background:#000;color:#fff;font-family:Inter,system-ui;height:100dvh;overflow:hidden}
 #bg{position:fixed;inset:0;object-fit:cover;width:100%;height:100%;opacity:0.25;z-index:0}
@@ -94,8 +95,12 @@
 .dreamMondeBox{background:rgba(255,255,255,0.08);border-radius:12px;padding:10px;margin-top:10px;font-size:0.85rem;line-height:1.5}
 .communityBox{background:#111;border:1px solid rgba(255,106,0,0.3);border-radius:14px;padding:12px;margin:10px 0}
 .communityInput{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:12px;padding:10px;margin:6px 0;outline:none}
+.feedLoadMore{width:100%;background:#ff6a00;color:#fff;border:none;padding:12px;border-radius:20px;font-weight:bold;margin-top:10px}
+.offlineBar{display:none;background:#e60000;color:#fff;text-align:center;padding:8px;font-size:0.85rem}
+.offlineBar.show{display:block}
 </style></head>
 <body>
+<div id="offlineBar" class="offlineBar">Tu es hors ligne chef, ADRYNX va renvoyer quand tu auras la connexion.</div>
 <video id="bg" autoplay muted loop playsinline><source src="/orb.mp4"></video>
 <div class="core">
 <div class="top"><h1>ADRYNX</h1><div style="display:flex;gap:6px;align-items:center"><button class="topbtn" id="btnChatTop" type="button">Tchat</button><button class="topbtn" id="btnPdfTop" type="button">PDF</button><button class="topbtn" id="btnDreamTop" type="button">✨ Rêver</button><button class="icon-btn" id="btnSettingsTop" type="button">⚙️</button></div></div>
@@ -136,6 +141,7 @@
 <div class="feedHeader"><span>🌍 Feed Communauté, lisible</span><button class="feedClose" type="button" onclick="fermerFeed()">Fermer</button></div>
 <input id="feedSearch" class="feedSearch" placeholder="Rechercher dans le Feed...">
 <div id="feedList" class="feedList"><div class="feedEmpty">Chargement du Feed...</div></div>
+<button id="feedLoadMore" class="feedLoadMore" type="button" style="display:none">Voir plus - Page suivante</button>
 </div>
 <div id="themeChoice">
 <div class="themeBox">
@@ -215,18 +221,19 @@
 </div>
 <div class="card"><h3>🧠 Mémoire</h3><p>ADRYNX se souvient de toi</p>
 <div class="row"><span>Activer mémoire</span><div id="t-mem" class="toggle on"></div></div>
-<div class="row"><span>Voir ma mémoire en conversation</span><span>›</span></div>
-<div class="row"><span>Synthèse de la mémoire</span><span>›</span></div>
+<div class="row" id="rowVoirMemoire" style="cursor:pointer"><span>Voir ma mémoire en conversation</span><span>›</span></div>
+<div class="row" id="rowSyntheseMemoire" style="cursor:pointer"><span>Synthèse de la mémoire</span><span>›</span></div>
 </div>
 <div class="card"><h3>📊 Utilisation et limites</h3>
 <div class="row"><span>Limite journalière</span><span id="u-limite">Chargement...</span></div>
 <div class="row"><span>Réinitialisation</span><span>00:00 Brazzaville</span></div>
-<div class="row"><span>Recharge Premium</span><span style="color:#ff6a00">1000F → /pay ›</span></div>
+<div class="row" id="rowPay" style="cursor:pointer"><span>Recharge Premium</span><span style="color:#ff6a00">1000F → /pay ›</span></div>
 </div>
 <div class="card"><h3>🔌 Plugins</h3><p>Extension Systalink</p><div class="row"><span>Community Feed</span><div class="toggle on"></div></div><div class="row"><span>Parcourir les plugins</span><span>›</span></div></div>
-<div class="card"><h3>👤 Compte</h3><div class="row"><span>Adresse e-mail</span><span>adrynx@gmail.com</span></div><div class="row"><span>Contact de confiance</span><span>›</span></div><div class="row"><span>Se déconnecter</span><span style="color:red">↪</span></div></div>
+<div class="card"><h3>👤 Compte</h3><div class="row"><span>Compte ADRYNX</span><span id="compteId">Chargement...</span></div><div class="row" id="rowLogout" style="cursor:pointer"><span>Se déconnecter</span><span style="color:red">↪</span></div></div>
 </div>
-<script>
+<!-- PARTIE 1 FIN - COLLE LA PARTIE 2 JUSTE APRES, SANS LIGNE VIDE, SANS RIEN EFFACER -->
+  <script>
 let mode='general';
 let sending=false;
 let themeActuel='Discussion libre';
@@ -236,7 +243,9 @@ let derniereSynthese='';
 let dernierReve='';
 let dernierMonde=null;
 let derniersPosts=[];
-let likesLocaux={};
+let feedPage=1;
+let feedTotalPages=1;
+let feedLoading=false;
 const uid=localStorage.userId||(localStorage.userId='user'+Math.random().toString(36).slice(2,6));
 const dollar=id=>document.getElementById(id);
 function escapeHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -359,8 +368,11 @@ let box=dollar('dreamMonde');
 box.style.display='block';
 box.innerHTML='<b>🌍 Monde gardé :</b> '+escapeHtml(j.monde.ville||'')+' - '+escapeHtml(j.monde.tour||'')+' - Lieu : '+escapeHtml(j.monde.lieuActuel||'')+' - Étape : '+(j.monde.etape||1);
 }
-if(j.promptImage){
 let imgBox=dollar('dreamImageBox');
+if(j.image && j.image.url){
+imgBox.style.display='block';
+imgBox.innerHTML='<img src="'+j.image.url+'" alt="Image DreamWeaver"><div style="padding:10px"><a href="'+j.image.url+'" download style="color:#ff8c32">Télécharger l image</a></div>';
+} else if(j.promptImage){
 imgBox.style.display='block';
 imgBox.innerHTML='<div style="padding:10px;font-size:0.85rem;opacity:0.9">Prompt image pour ADRYNX :<br>'+escapeHtml(j.promptImage)+'</div>';
 }
@@ -421,6 +433,11 @@ dollar('t-mem').addEventListener('click',()=>dollar('t-mem').classList.toggle('o
 dollar('btnChatTop').addEventListener('click',showChat);
 dollar('btnBackHome').addEventListener('click',showHome);
 dollar('btnPdfTop').addEventListener('click',()=>dollar('pdfInput').click());
+dollar('rowVoirMemoire').addEventListener('click',()=>{dollar('settings').classList.remove('open');ouvrirMemoire();});
+dollar('rowSyntheseMemoire').addEventListener('click',()=>{dollar('settings').classList.remove('open');ouvrirMemoire();});
+dollar('rowPay').addEventListener('click',()=>{window.location.href='/pay';});
+dollar('rowLogout').addEventListener('click',()=>{if(confirm('Chef, tu veux vraiment te déconnecter ?')){localStorage.removeItem('userId');location.reload();}});
+if(dollar('compteId')) dollar('compteId').textContent=uid;
 let breathingOn=false;
 dollar('btn-breath').addEventListener('click',()=>{breathingOn=!breathingOn;dollar('btn-breath').textContent=breathingOn?'Stop Breathing':'Start Breathing';dollar('orb-status').textContent=breathingOn?'Inspire... 4s... Expire... 4s... On y va chef.':'Je t\'écoute...';});
 async function send(){
@@ -458,11 +475,39 @@ dollar('sendBtn').addEventListener('click',function(e){e.preventDefault();send()
 dollar('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send();}});
 dollar('q').addEventListener('focus',()=>{showChat();});
 function speak(text){try{window.speechSynthesis.cancel();let clean=String(text||'').replace(/[*#`🔥✅📄]/g,'').replace(/!\[image\]\(.*?\)/g,'Voici ton image chef.').slice(0,600);if(!clean)return;let u=new SpeechSynthesisUtterance(clean);u.lang='fr-FR';window.speechSynthesis.speak(u);}catch(e){}}
-let recognition=null,isListening=false;
-function startMic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ton navigateur ne supporte pas le vocal. Utilise Chrome sur Android, en HTTPS.');return;}if(isListening){if(recognition)recognition.stop();return;}if(!recognition){recognition=new SR();recognition.lang='fr-FR';recognition.interimResults=false;recognition.continuous=false;recognition.onresult=async(e)=>{let texte=e.results[0][0].transcript;dollar('q').value=texte;let rep=await send();if(rep)speak(rep);};recognition.onerror=(e)=>{isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';if(e.error==='not-allowed')alert('Chef, autorise le micro dans Chrome : cadenas en haut > Autoriser le micro.');};recognition.onend=()=>{isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';dollar('q').placeholder='Parle à ADRYNX...';};}try{recognition.start();isListening=true;dollar('micBtn').classList.add('mic-btn-listening');dollar('micBtn').textContent='🔴';dollar('q').placeholder='Je t\'écoute... parle chef...';dollar('orb-status').textContent='Je t\'écoute...';}catch(e){isListening=false;}}
+let recognition=null,isListening=false,micVeutContinuer=false,micTimer=null;
+function startMic(){
+let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert('Ton navigateur ne supporte pas le vocal. Utilise Chrome sur Android, en HTTPS.');return;}
+if(isListening){micVeutContinuer=false;if(recognition)recognition.stop();return;}
+if(!recognition){
+recognition=new SR();
+recognition.lang='fr-FR';
+recognition.interimResults=true;
+recognition.continuous=true;
+recognition.onresult=async(e)=>{
+let finalTxt='';
+for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) finalTxt+=e.results[i][0].transcript; }
+if(finalTxt){ dollar('q').value=finalTxt; clearTimeout(micTimer); micTimer=setTimeout(async()=>{ micVeutContinuer=false; try{recognition.stop();}catch(err){} let rep=await send(); if(rep) speak(rep); },1200); }
+};
+recognition.onerror=(e)=>{
+if(e.error==='not-allowed'){micVeutContinuer=false;isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';alert('Chef, autorise le micro dans Chrome : cadenas en haut > Autoriser le micro.');}
+};
+recognition.onend=()=>{
+if(micVeutContinuer){
+try{recognition.start();return;}catch(err){}
+}
+isListening=false;dollar('micBtn').classList.remove('mic-btn-listening');dollar('micBtn').textContent='🎤';dollar('q').placeholder='Parle à ADRYNX...';
+};
+}
+try{micVeutContinuer=true;recognition.start();isListening=true;dollar('micBtn').classList.add('mic-btn-listening');dollar('micBtn').textContent='🔴';dollar('q').placeholder='Je t\'écoute... parle chef, je reste ouvert...';dollar('orb-status').textContent='Je t\'écoute...';}catch(e){isListening=false;}
+}
 dollar('micBtn').addEventListener('click',startMic);
 dollar('pdfInput').addEventListener('change',async(e)=>{
-let file=e.target.files[0];if(!file)return;showChat();
+let file=e.target.files[0];if(!file)return;
+if(file.size>10*1024*1024){alert('Chef, ce PDF est trop lourd. Envoie un PDF de moins de 10Mo.');e.target.value='';return;}
+if(!file.name.toLowerCase().endsWith('.pdf')){alert('Chef, envoie un vrai fichier .pdf');e.target.value='';return;}
+showChat();
 addMsg('📄 PDF envoyé : '+file.name+' - Je lis...','user');
 let load=addMsg('Je lis ton PDF, je fais la synthèse...','assistant');
 majTheme(devinerTheme(file.name));
@@ -474,7 +519,7 @@ let j={};
 try{ j=JSON.parse(txt); }catch(e){ j={}; }
 let rep=j.reponse||j.response||j.answer||j.resume||'';
 if(!rep){
-load.textContent='Chef, j ai bien reçu ton PDF, mais le serveur n a pas encore renvoyé la synthèse. C est l étape API qu on va corriger juste après. Je l ai quand même rangé dans le thème : '+themeActuel+'. Renvoie le moi après la correction API, je te fais la synthèse complète.';
+load.textContent='Chef, j ai bien reçu ton PDF, mais le serveur n a pas encore renvoyé la synthèse. Je l ai quand même rangé dans le thème : '+themeActuel+'. Renvoie le moi après la correction API, je te fais la synthèse complète.';
 }else{
 renderMsg(load,rep);
 majTheme(devinerTheme(rep));
@@ -485,7 +530,9 @@ e.target.value='';
 });
 function ouvrirFeed(){
 dollar('feedPanel').classList.add('ouvert');
-chargerFeedV2();
+feedPage=1;
+derniersPosts=[];
+chargerFeedV2(true);
 }
 function fermerFeed(){
 dollar('feedPanel').classList.remove('ouvert');
@@ -500,6 +547,7 @@ return true;
 });
 if(!filtres||filtres.length===0){
 liste.innerHTML='<div class="feedEmpty">Aucun post pour ce filtre. Sois le premier, pose une question.</div>';
+dollar('feedLoadMore').style.display='none';
 return;
 }
 let html='';
@@ -512,7 +560,7 @@ let likes=p.likes||0;
 let commentCount=p.commentCount||0;
 if(p.commentaires) commentCount=p.commentaires.length;
 let postId=p.id||'';
-let estAime=likesLocaux[postId]===true || p.liked===true;
+let estAime=p.liked===true;
 let comHtml='';
 if(p.commentaires){
 for(let j=0;j<p.commentaires.length;j++){
@@ -523,35 +571,37 @@ comHtml+='<div class="commentItem"><b>'+escapeHtml(c.uid||'Anonyme')+'</b> <smal
 html+='<div class="feedCard"><span class="feedSalon">'+escapeHtml(salon)+'</span><br><b>Q :</b> '+escapeHtml(q)+'<br><br><b>ADRYNX :</b> '+escapeHtml(rep)+'<div class="feedActions"><button class="feedActionBtn'+(estAime?' liked':'')+'" type="button" onclick="likerPost(\''+postId+'\')">❤️ '+likes+'</button><button class="feedActionBtn" type="button" onclick="commenterPost(\''+postId+'\')">💬 '+commentCount+' Commentaires</button></div><div style="font-size:0.85rem;opacity:0.8;margin-top:8px">Commentaires visibles par tous, comme TikTok :</div>'+comHtml+'<div id="com-'+postId+'"></div></div>';
 }
 liste.innerHTML=html;
+if(feedPage<feedTotalPages){ dollar('feedLoadMore').style.display='block'; dollar('feedLoadMore').textContent='Voir plus - Page '+(feedPage+1)+' / '+feedTotalPages; } else { dollar('feedLoadMore').style.display='none'; }
 }
-async function chargerFeedV2(){
+async function chargerFeedV2(reset){
+if(feedLoading) return;
+feedLoading=true;
 let liste=dollar('feedList');
-liste.innerHTML='<div class="feedEmpty">Chargement du Feed...</div>';
+if(reset) liste.innerHTML='<div class="feedEmpty">Chargement du Feed...</div>';
 try{
-let r=await fetch('/api/community/feed').then(r=>r.json());
+let r=await fetch('/api/community/feed?page='+feedPage+'&limit=20').then(r=>r.json());
 let posts=Array.isArray(r)?r:(r.posts||r.feed||[]);
-derniersPosts=posts;
-rendreFeed(posts);
+if(r.totalPages) feedTotalPages=r.totalPages;
+if(reset) derniersPosts=posts; else derniersPosts=derniersPosts.concat(posts);
+rendreFeed(derniersPosts);
 }catch(e){
-liste.innerHTML='<div class="feedEmpty">Feed indisponible pour le moment. Réessaie.</div>';
+if(reset) liste.innerHTML='<div class="feedEmpty">Feed indisponible pour le moment. Réessaie.</div>';
 }
+feedLoading=false;
 }
+dollar('feedLoadMore').addEventListener('click',()=>{ if(feedPage<feedTotalPages){ feedPage++; chargerFeedV2(false); } });
 async function likerPost(postId){
 if(!postId) return;
-let deja=likesLocaux[postId]===true;
-likesLocaux[postId]=!deja;
 try{
 let r=await fetch('/api/community/like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,id:postId,postId:postId})});
 let j=await r.json();
-if(typeof j.liked!=='undefined') likesLocaux[postId]=j.liked;
-if(typeof j.likes!=='undefined'){
-let posts=derniersPosts.map(function(p){ if(p.id===postId) p.likes=j.likes; return p; });
-derniersPosts=posts;
-rendreFeed(posts);
+if(typeof j.liked!=='undefined' || typeof j.likes!=='undefined'){
+derniersPosts=derniersPosts.map(function(p){ if(p.id===postId){ if(typeof j.likes!=='undefined') p.likes=j.likes; if(typeof j.liked!=='undefined') p.liked=j.liked; } return p; });
+rendreFeed(derniersPosts);
 return;
 }
 }catch(e){}
-chargerFeedV2();
+chargerFeedV2(true);
 }
 function commenterPost(postId){
 let zone=dollar('com-'+postId);
@@ -569,7 +619,8 @@ let texte=inp?inp.value.trim():'';
 if(!texte) return;
 try{
 await fetch('/api/community/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,postId:postId,texte:texte})});
-chargerFeedV2();
+feedPage=1;
+chargerFeedV2(true);
 }catch(e){}
 }
 async function loadFeed(){
@@ -577,7 +628,8 @@ ouvrirFeed();
 }
 dollar('btnFeed').addEventListener('click',loadFeed);
 dollar('btnCommunaute').addEventListener('click',loadFeed);
-dollar('feedSearch').addEventListener('input',function(){ rendreFeed(derniersPosts); });
+let searchTimer=null;
+dollar('feedSearch').addEventListener('input',function(){ clearTimeout(searchTimer); searchTimer=setTimeout(()=>{ rendreFeed(derniersPosts); },300); });
 dollar('commAnonymeBtn').addEventListener('click',async()=>{
 let q=dollar('commAnonymeInput').value.trim();
 if(!q){ alert('Chef, écris ta question anonyme.'); return; }
@@ -624,6 +676,7 @@ try{
 let r=await fetch('/api/community/astuces').then(r=>r.json());
 let liste=dollar('feedList');
 liste.innerHTML=r.map(x=>'<div class="feedCard"><b>'+escapeHtml(x.t)+'</b><br>'+escapeHtml(x.c)+'</div>').join('');
+dollar('feedLoadMore').style.display='none';
 }catch(e){}
 });
 dollar('btnTop').addEventListener('click',async()=>{
@@ -632,6 +685,7 @@ try{
 let r=await fetch('/api/community/top').then(r=>r.json());
 let liste=dollar('feedList');
 liste.innerHTML=r.map((x,i)=>'<div class="feedCard">#'+(i+1)+' '+escapeHtml(x.uid)+' - '+x.count+'</div>').join('')||'<div class="feedEmpty">Pas de Top</div>';
+dollar('feedLoadMore').style.display='none';
 }catch(e){}
 });
 async function ouvrirMemoire(){
@@ -681,6 +735,10 @@ derniereSynthese='';
 async function loadSettings(){try{let s=await fetch('/api/settings/'+uid).then(r=>r.json());if(s.style)dollar('s-style').value=s.style;if(s.chaleur)dollar('s-chaleur').value=s.chaleur;if(s.enthousiasme)dollar('s-enth').value=s.enthousiasme;if(s.emojis)dollar('s-emoji').value=s.emojis;let u=await fetch('/api/utilisation/'+uid).then(r=>r.json());dollar('u-limite').textContent=u.limite||'--';}catch(e){}}
 async function saveS(){try{await fetch('/api/settings/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,style:dollar('s-style').value,chaleur:dollar('s-chaleur').value,enthousiasme:dollar('s-enth').value,emojis:dollar('s-emoji').value,couleur:'Orange',memoire:'Activé'})});}catch(e){}}
 ['s-style','s-chaleur','s-enth','s-emoji'].forEach(id=>{dollar(id).addEventListener('change',saveS);});
+function majOffline(){ if(!navigator.onLine){ dollar('offlineBar').classList.add('show'); } else { dollar('offlineBar').classList.remove('show'); } }
+window.addEventListener('online',majOffline);
+window.addEventListener('offline',majOffline);
+majOffline();
 try{
 let m0 = localStorage.getItem('adrynxStartMode');
 if(m0){ majTheme(m0); localStorage.removeItem('adrynxStartMode'); }
