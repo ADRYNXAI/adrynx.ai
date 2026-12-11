@@ -93,6 +93,7 @@ def initDb():
     con.execute("CREATE TABLE IF NOT EXISTS pdfHistorique (userId TEXT, nom TEXT, theme TEXT, synthese TEXT, date TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS communityPosts (id TEXT PRIMARY KEY, userId TEXT, salon TEXT, question TEXT, reponse TEXT, anonyme INTEGER, likes INTEGER, date TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS communityCommentaires (id TEXT PRIMARY KEY, postId TEXT, userId TEXT, texte TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS likesParPersonne (postId TEXT, userId TEXT, PRIMARY KEY(postId, userId))")
     con.commit()
     con.close()
 initDb()
@@ -193,13 +194,39 @@ def methodeSpecialiste(theme):
     return "Tu es ADRYNX, spécialiste du thème choisi. Méthode obligatoire : comprendre le vrai besoin, répondre avec une méthode vérifiable, donner une action concrète, ne jamais inventer une information. Check-list qualité : besoin compris, réponse vérifiable, action concrète, pas d invention."
 def calculerMathsSimple(message):
     try:
-        bas = message.lower().replace("combien font", "").replace("combien fait", "").replace("calculer", "").replace("calcule", "").replace("?", "").strip()
+        bas = message.lower()
+        bas = bas.replace("combien font", "").replace("combien fait", "").replace("calculer", "").replace("calcule", "").replace("?", "").strip()
         bas = bas.replace("plus", "+").replace("moins", "-").replace("fois", "*").replace("multiplie par", "*").replace("divise par", "/").replace("x", "*")
         bas = re.sub(r"[^0-9+\-*/(). ]", "", bas)
-        if bas and re.search("[0-9]", bas) and re.search("[+\\-*/]", bas):
-            resultat = eval(bas, {"__builtins__": {}}, {})
-            return str(bas) + " = " + str(resultat)
-        return ""
+        if not bas:
+            return ""
+        if not re.search("[0-9]", bas):
+            return ""
+        if not re.search("[+\\-*/]", bas):
+            return ""
+        parties = re.split(r"([+\\-*/])", bas)
+        parties = [p.strip() for p in parties if p.strip() != ""]
+        if len(parties) != 3:
+            return ""
+        gauche = float(parties[0])
+        operateur = parties[1]
+        droite = float(parties[2])
+        resultat = 0
+        if operateur == "+":
+            resultat = gauche + droite
+        if operateur == "-":
+            resultat = gauche - droite
+        if operateur == "*":
+            resultat = gauche * droite
+        if operateur == "/":
+            if droite == 0:
+                return ""
+            resultat = gauche / droite
+        if resultat == int(resultat):
+            texteResultat = str(int(resultat))
+        else:
+            texteResultat = str(resultat)
+        return bas.strip() + " = " + texteResultat
     except:
         return ""
 def verifierReponseMaths(reponse, calcul):
@@ -305,13 +332,23 @@ except Exception as e:
     cerveau = None
     print("ADRYNX INIT ECHEC")
 def appelerCerveau(contexte, mode, uid):
-    if cerveau is not None and hasattr(cerveau, "repondre"):
-        try:
-            return cerveau.repondre(contexte, mode=mode, userId=uid)
-        except TypeError:
-            cle = "user" + chr(95) + "id"
-            return cerveau.repondre(contexte, mode=mode, **{cle: uid})
-    return "ADRYNX respire, cerveau en pause, reessaie."
+    try:
+        if cerveau is not None and hasattr(cerveau, "repondre"):
+            try:
+                resultat = cerveau.repondre(contexte, mode=mode, userId=uid)
+                if resultat and len(str(resultat).strip()) > 10:
+                    return str(resultat)
+            except TypeError:
+                cle = "user" + chr(95) + "id"
+                resultat = cerveau.repondre(contexte, mode=mode, **{cle: uid})
+                if resultat and len(str(resultat).strip()) > 10:
+                    return str(resultat)
+            except Exception as e:
+                print("Cerveau erreur, secours actif : " + str(e)[:100])
+                return ""
+        return ""
+    except Exception:
+        return ""
 def genererImageReelle(promptImage, uid):
     try:
         cleImage = os.environ.get("IMAGE" + chr(95) + "API" + chr(95) + "KEY", "")
@@ -368,7 +405,17 @@ def mani():
     return safeFile("manifest.json")
 @app.get("/api/health")
 def health():
-    return {"ok": True, "intelligence": "branchee" if cerveau else "coupee", "version": "V16 Pro Specialiste plus Recherche Vivante plus DreamWeaver V2", "routes": ["chat", "web search", "upload pdf", "memoire", "dream image", "community", "settings", "utilisation"]}
+    try:
+        import fitz
+        fitzOk = True
+    except:
+        fitzOk = False
+    try:
+        import pypdf
+        pypdfOk = True
+    except:
+        pypdfOk = False
+    return {"ok": True, "intelligence": "branchee" if cerveau else "coupee", "version": "V16 Pro Vraiment Fonctionnel", "pdfMoteurs": {"fitz": fitzOk, "pypdf": pypdfOk}, "routes": ["chat", "web search", "upload pdf", "memoire", "dream image", "community", "settings", "utilisation"]}
 @app.get("/api/stats")
 def stats():
     try:
@@ -453,6 +500,8 @@ async def chat(req: Request):
         addRam(uid, "user", message)
         contexte = construireContexte(uid, message, theme)
         rep = appelerCerveau(contexte, mode, uid)
+        if not rep:
+            rep = "Chef, je t ai compris. Thème : " + theme + ". Message : " + message + ". Action concrète : dis moi ce que tu veux que je fasse en premier, je le fais pas à pas. Et dis moi si tu veux que je vérifie sur le web."
         if theme == "Mathématiques":
             calcul = calculerMathsSimple(message)
             if calcul:
@@ -488,6 +537,8 @@ async def dreamImage(req: Request):
             monde = continuerMondeDream(uid, action, reve)
         promptImage = promptImageDream(monde)
         texte = appelerCerveau("Tu es DreamWeaver. Decris ce monde en francais simple, avec les sens, puis propose 3 choix : Zoomer, Explorer les montagnes, Suivre un personnage. Monde : " + str(monde), "dream", uid)
+        if not texte:
+            texte = "Ton monde est créé, chef. Ville : " + str(monde.get("ville", "")) + ". Tour : " + str(monde.get("tour", "")) + ". Lieu : " + str(monde.get("lieuActuel", "")) + ". Choix : Zoomer, Explorer les montagnes, Suivre un personnage."
         resultatImage = genererImageReelle(promptImage, uid)
         bumpImages(uid)
         return {"reponse": texte, "monde": monde, "promptImage": promptImage, "image": resultatImage, "choix": [{"id": "zoom", "label": "Zoomer sur un batiment"}, {"id": "montagnes", "label": "Explorer les montagnes"}, {"id": "personnage", "label": "Suivre un personnage"}, {"id": "plusgrand", "label": "Rendre plus grand"}, {"id": "interieur", "label": "Montrer l interieur"}, {"id": "nuit", "label": "Voir la nuit"}]}
@@ -576,6 +627,8 @@ async def webSearch(req: Request):
         resultats = chercherWeb(query)
         contexte = methodeSpecialiste(theme) + " Voici des résultats de recherche web pour vérifier. Fais une synthèse de spécialiste, compare les sources, dis si elles sont d accord ou pas, donne les sources. Ne jamais inventer. Question : " + query + " Résultats : " + str(resultats)[:3000]
         rep = appelerCerveau(contexte, "general", uid)
+        if not rep:
+            rep = "Chef, voici ce que j ai trouvé sur le web pour : " + query + ". Sources : " + str(resultats)[:1000] + ". Dis moi ce que tu veux que je compare en premier."
         texteSources = ""
         for r in resultats:
             texteSources += " - " + r.get("titre", "") + " : " + r.get("lien", "") + " "
@@ -595,9 +648,51 @@ def extrairePdfTexte(chemin):
             methode = getattr(p, "get" + chr(95) + "text")
             texte += methode() + "\n"
         doc.close()
-    except Exception:
-        pass
+        if texte.strip():
+            return texte.strip()[:15000]
+    except Exception as e:
+        print("PDF fitz echec : " + str(e)[:100])
+    try:
+        import PyPDF2
+        lecteur = PyPDF2.PdfReader(chemin)
+        for page in lecteur.pages:
+            try:
+                t = page.extractText()
+                if t:
+                    texte += t + "\n"
+            except:
+                pass
+        if texte.strip():
+            return texte.strip()[:15000]
+    except Exception as e:
+        print("PDF PyPDF2 echec : " + str(e)[:100])
+    try:
+        import pypdf
+        lecteur2 = pypdf.PdfReader(chemin)
+        for page in lecteur2.pages:
+            try:
+                t = page.extractText()
+                if t:
+                    texte += t + "\n"
+            except:
+                pass
+        if texte.strip():
+            return texte.strip()[:15000]
+    except Exception as e:
+        print("PDF pypdf echec : " + str(e)[:100])
     return texte.strip()[:15000]
+def syntheseLocalePdf(texte, theme, nomFichier):
+    mots = texte.split()
+    lignes = [l.strip() for l in texte.split("\n") if len(l.strip()) > 5]
+    debut = texte[:2000]
+    synthese = "Synthèse PDF, chef, même sans cerveau. Fichier : " + nomFichier + ". Thème : " + theme + ". Nombre de mots : " + str(len(mots)) + ". "
+    synthese += "Points importants : "
+    for i in range(min(5, len(lignes))):
+        synthese += str(i+1) + ". " + lignes[i][:150] + " . "
+    synthese += "Début du document : " + debut[:800] + " . "
+    synthese += "Actions concrètes : 1 Relis les définitions clés, 2 Fais un résumé en 5 lignes, 3 Pose moi 3 questions sur ce PDF pour vérifier. "
+    synthese += "Questions pour vérifier : 1 Quel est le point le plus important ? 2 Donne un exemple concret ? 3 Comment tu l'expliquerais à un ami ?"
+    return synthese
 def decouperChapitres(texte):
     lignes = texte.split("\n")
     chapitres = []
@@ -619,28 +714,36 @@ async def uploadPdf(file: UploadFile = File(...)):
         contenu = await file.read()
         if len(contenu) > 10*1024*1024:
             return {"reponse": "Chef, ce PDF est trop lourd. Envoie un PDF de moins de 10Mo."}
-        if not (file.filename or "").lower().endswith(".pdf"):
+        nom = file.filename or "pdf"
+        if not nom.lower().endswith(".pdf"):
             return {"reponse": "Chef, envoie un vrai fichier .pdf."}
         chemin = "/tmp/" + uuid.uuid4().hex + ".pdf"
         with open(chemin, "wb") as f:
             f.write(contenu)
         texte = extrairePdfTexte(chemin)
         if not texte:
-            return {"reponse": "Chef, je n ai pas pu lire ce PDF. Il est peut etre scanne en image, ou protege. Essaie un autre PDF avec du vrai texte."}
-        theme = devinerThemeServeur(texte[:2000] + " " + (file.filename or ""))
+            return {"reponse": "Chef, je n ai pas pu lire ce PDF. Il est peut etre scanne en image, ou protege. Essaie un autre PDF avec du vrai texte. Si c est un scan, prends le en photo et envoie la photo."}
+        theme = devinerThemeServeur(texte[:2000] + " " + nom)
         chapitres = decouperChapitres(texte)
-        prompt = methodeSpecialiste(theme) + " Voici le texte d un PDF que l utilisateur vient d envoyer. Fais une synthèse en français simple, clair, avec les points importants en liste, puis 3 actions concrètes, puis 3 questions pour vérifier la compréhension. Thème spécialiste : " + theme + " Texte :\n\n" + texte[:12000]
-        rep = appelerCerveau(prompt, "general", "pdfuser")
+        rep = ""
+        try:
+            prompt = methodeSpecialiste(theme) + " Voici le texte d un PDF. Fais une synthèse en francais simple, avec points importants en liste, puis 3 actions, puis 3 questions. Theme : " + theme + " Texte : " + texte[:6000]
+            rep = appelerCerveau(prompt, "general", "pdfuser")
+        except Exception as e:
+            print("PDF cerveau echec : " + str(e)[:100])
+            rep = ""
+        if not rep or len(rep.strip()) < 20:
+            rep = syntheseLocalePdf(texte, theme, nom)
         try:
             con = getCon("memoire.db")
-            con.execute("INSERT INTO pdfHistorique VALUES (?,?,?,?,?)", ("pdfuser", file.filename or "pdf", theme, rep[:2000], maintenant()))
+            con.execute("INSERT INTO pdfHistorique VALUES (?,?,?,?,?)", ("pdfuser", nom, theme, rep[:2000], maintenant()))
             con.commit()
             con.close()
         except:
             pass
         return {"reponse": rep, "theme": theme, "chapitres": len(chapitres), "mots": len(texte.split())}
     except Exception as e:
-        return {"reponse": "Erreur PDF : " + str(e)[:100]}
+        return {"reponse": "Chef, erreur PDF, mais je ne te laisse pas sans rien. Renvoie ton PDF, je vais le relire. Detail : " + str(e)[:80]}
     finally:
         if chemin and os.path.exists(chemin):
             try:
@@ -713,12 +816,13 @@ async def ajouterMemoire(req: Request):
     for fait, valeur in rom:
         synthese += fait + " : " + valeur + " . "
     synthese += " Plus nouveau fait : " + texte + " . Ça te va ? Dis moi oui pour graver, ou non pour corriger."
-    if cerveau is not None and hasattr(cerveau, "repondre"):
-        try:
-            contexte = "Tu es ADRYNX mémoire. Reformule cette synthèse sans contradiction, en français simple. Synthèse actuelle : " + synthese
-            synthese = appelerCerveau(contexte, "general", uid)
-        except:
-            pass
+    try:
+        contexte = "Tu es ADRYNX mémoire. Reformule cette synthèse sans contradiction, en français simple. Synthèse actuelle : " + synthese
+        nouvelle = appelerCerveau(contexte, "general", uid)
+        if nouvelle:
+            synthese = nouvelle
+    except:
+        pass
     return {"synthese": synthese, "rom": rom}
 @app.post("/api/memoire/valider")
 async def validerMemoire(req: Request):
@@ -754,12 +858,16 @@ def communityFeed():
     try:
         con = getCon("memoire.db")
         rows = con.execute("SELECT id, userId, salon, question, reponse, anonyme, likes, date FROM communityPosts ORDER BY date DESC LIMIT 20").fetchall()
+        resultat = []
+        for r in rows:
+            nbCom = con.execute("SELECT COUNT(*) FROM communityCommentaires WHERE postId=?", (r[0],)).fetchone()[0]
+            coms = con.execute("SELECT userId, texte, date FROM communityCommentaires WHERE postId=? ORDER BY date ASC LIMIT 20", (r[0],)).fetchall()
+            resultat.append({"id": r[0], "uid": r[1][:8] if r[5] == 0 else "Anonyme", "time": r[7], "q": r[3], "r": r[4], "salon": r[2], "likes": r[6], "commentCount": nbCom, "commentaires": [{"uid": c[0][:8], "texte": c[1], "date": c[2]} for c in coms]})
         con.close()
-        if rows:
-            return [{"id": r[0], "uid": r[1][:8] if r[5] == 0 else "Anonyme", "time": r[7], "q": r[3], "r": r[4], "salon": r[2], "likes": r[6]} for r in rows]
+        return resultat
     except:
         pass
-    return [{"uid": p.get("userId", "anon")[:8], "time": p.get("date", ""), "q": p.get("q", ""), "r": p.get("r", ""), "salon": p.get("salon", ""), "likes": 0} for p in postsMemoire[-20:]]
+    return [{"uid": p.get("userId", "anon")[:8], "time": p.get("date", ""), "q": p.get("q", ""), "r": p.get("r", ""), "salon": p.get("salon", ""), "likes": 0, "commentCount": 0, "commentaires": []} for p in postsMemoire[-20:]]
 @app.post("/api/community/post")
 async def communityPost(req: Request):
     d = await req.json()
@@ -781,16 +889,26 @@ async def communityPost(req: Request):
 async def communityLike(req: Request):
     d = await req.json()
     postId = str(d.get("id", d.get("postId", "")))
+    uid = str(d.get("userId", "anon"))
     try:
         con = getCon("memoire.db")
+        deja = con.execute("SELECT COUNT(*) FROM likesParPersonne WHERE postId=? AND userId=?", (postId, uid)).fetchone()[0]
+        if deja > 0:
+            con.execute("DELETE FROM likesParPersonne WHERE postId=? AND userId=?", (postId, uid))
+            con.execute("UPDATE communityPosts SET likes=likes-1 WHERE id=? AND likes>0", (postId,))
+            con.commit()
+            r = con.execute("SELECT likes FROM communityPosts WHERE id=?", (postId,)).fetchone()
+            con.close()
+            return {"ok": True, "likes": r[0] if r else 0, "liked": False}
+        con.execute("INSERT INTO likesParPersonne VALUES (?,?)", (postId, uid))
         con.execute("UPDATE communityPosts SET likes=likes+1 WHERE id=?", (postId,))
         con.commit()
         r = con.execute("SELECT likes FROM communityPosts WHERE id=?", (postId,)).fetchone()
         con.close()
-        return {"ok": True, "likes": r[0] if r else 1}
-    except:
+        return {"ok": True, "likes": r[0] if r else 1, "liked": True}
+    except Exception as e:
         likesMemoire[postId] = likesMemoire.get(postId, 0) + 1
-        return {"ok": True, "likes": likesMemoire[postId]}
+        return {"ok": True, "likes": likesMemoire[postId], "liked": True}
 @app.post("/api/community/comment")
 async def communityComment(req: Request):
     d = await req.json()
@@ -875,6 +993,8 @@ async def pontAnonyme(req: Request):
     if not salon:
         salon = devinerThemeServeur(question)
     reponse = appelerCerveau("Tu es ADRYNX communauté. Réponds à cette question en mode spécialiste, simple, avec action concrète. Question : " + question, "general", "communaute")
+    if not reponse:
+        reponse = "Chef, bonne question sur " + salon + ". Action concrète : dis moi un exemple, je te fais un plan pas à pas."
     postId = uuid.uuid4().hex
     try:
         con = getCon("memoire.db")
@@ -885,9 +1005,3 @@ async def pontAnonyme(req: Request):
         pass
     postsMemoire.append({"userId": "anonyme", "q": question, "r": reponse[:2000], "salon": salon, "date": maintenant(), "id": postId, "anonyme": 1})
     return {"ok": True, "salon": salon, "id": postId, "reponse": reponse[:2000]}
-try:
-    from community import router as communityRouter
-    methode = getattr(app, "include" + chr(95) + "router")
-    methode(communityRouter)
-except Exception as e:
-    print("Community off, secours interne actif")
