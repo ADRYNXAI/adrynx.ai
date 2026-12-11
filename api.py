@@ -1,9 +1,10 @@
 from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse
 import sqlite3, time, os, uuid, urllib.request, urllib.parse, re, json, hashlib, random
-app = FastAPI(title="ADRYNX PHOENIX PRIME V16")
-adminPassword = "ADRYNX2026"
-adminToken = "adrynxboss2026"
+app = FastAPI(title="ADRYNX PHOENIX PRIME V16 CROISSANCE")
+adminPassword = os.environ.get("ADRYNX_ADMIN_PASSWORD", "ADRYNX2026")
+adminToken = os.environ.get("ADRYNX_ADMIN_TOKEN", "adrynxboss2026")
+VERSION = "V16 Croissance 500 vers 1000+"
 ramMemoire = {}
 postsMemoire = []
 dreamMondesMemoire = {}
@@ -28,7 +29,6 @@ def nettoyerTexte(t):
 def checkLimit(uid):
     try:
         con = getCon("memoire.db")
-        con.execute("CREATE TABLE IF NOT EXISTS limits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
         today = aujourdhui()
         r = con.execute("SELECT count FROM limits WHERE userId=? AND date=?", (uid, today)).fetchone()
         con.close()
@@ -38,7 +38,6 @@ def checkLimit(uid):
 def bumpLimit(uid):
     try:
         con = getCon("memoire.db")
-        con.execute("CREATE TABLE IF NOT EXISTS limits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
         today = aujourdhui()
         con.execute("INSERT INTO limits VALUES (?,?,1) ON CONFLICT(userId,date) DO UPDATE SET count=count+1", (uid, today))
         con.commit()
@@ -48,7 +47,6 @@ def bumpLimit(uid):
 def checkImages(uid):
     try:
         con = getCon("memoire.db")
-        con.execute("CREATE TABLE IF NOT EXISTS imagesLimits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
         today = aujourdhui()
         r = con.execute("SELECT count FROM imagesLimits WHERE userId=? AND date=?", (uid, today)).fetchone()
         con.close()
@@ -58,7 +56,6 @@ def checkImages(uid):
 def bumpImages(uid):
     try:
         con = getCon("memoire.db")
-        con.execute("CREATE TABLE IF NOT EXISTS imagesLimits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
         today = aujourdhui()
         con.execute("INSERT INTO imagesLimits VALUES (?,?,1) ON CONFLICT(userId,date) DO UPDATE SET count=count+1", (uid, today))
         con.commit()
@@ -81,8 +78,10 @@ def initDb():
     con.commit()
     con.close()
     con = getCon("memoire.db")
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA synchronous=NORMAL")
     con.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, tel TEXT, date TEXT, premium INTEGER, unlimited INTEGER, messages INTEGER, images INTEGER)")
-    con.execute("CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, userId TEXT, tel TEXT, ref TEXT, amount TEXT, date TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, userId TEXT, tel TEXT, ref TEXT, amount TEXT, date TEXT, status TEXT DEFAULT 'pending')")
     con.execute("CREATE TABLE IF NOT EXISTS limits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
     con.execute("CREATE TABLE IF NOT EXISTS imagesLimits (userId TEXT, date TEXT, count INT, PRIMARY KEY(userId,date))")
     con.execute("CREATE TABLE IF NOT EXISTS memoireLongue (userId TEXT, fait TEXT, valeur TEXT, date TEXT)")
@@ -94,15 +93,35 @@ def initDb():
     con.execute("CREATE TABLE IF NOT EXISTS communityPosts (id TEXT PRIMARY KEY, userId TEXT, salon TEXT, question TEXT, reponse TEXT, anonyme INTEGER, likes INTEGER, date TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS communityCommentaires (id TEXT PRIMARY KEY, postId TEXT, userId TEXT, texte TEXT, date TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS likesParPersonne (postId TEXT, userId TEXT, PRIMARY KEY(postId, userId))")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_limits_user ON limits(userId, date)")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_posts_date ON communityPosts(date)")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_rom_user ON memoireLongue(userId, fait)")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_tx_status ON transactions(status)")
     con.commit()
     con.close()
 initDb()
+def migrer_transactions():
+    try:
+        con = getCon("memoire.db")
+        cols = [r[1] for r in con.execute("PRAGMA table_info(transactions)").fetchall()]
+        if "status" not in cols:
+            con.execute("ALTER TABLE transactions ADD COLUMN status TEXT DEFAULT 'pending'")
+            con.commit()
+        con.close()
+    except:
+        pass
+migrer_transactions()
 def getRam(uid):
     return ramMemoire.get(uid, [])
 def addRam(uid, role, texte):
     liste = ramMemoire.get(uid, [])
     liste.append({"role": role, "texte": texte})
     ramMemoire[uid] = liste[-16:]
+    if len(ramMemoire) > 300:
+        for k in list(ramMemoire.keys())[:50]:
+            del ramMemoire[k]
+    if len(postsMemoire) > 200:
+        del postsMemoire[:50]
 def getRom(uid):
     try:
         con = getCon("memoire.db")
@@ -114,7 +133,11 @@ def getRom(uid):
 def saveRom(uid, fait, valeur):
     try:
         con = getCon("memoire.db")
-        con.execute("INSERT INTO memoireLongue VALUES (?,?,?,?)", (uid, fait, valeur, aujourdhui()))
+        cur = con.execute("SELECT rowid FROM memoireLongue WHERE userId=? AND fait=?", (uid, fait))
+        if cur.fetchone():
+            con.execute("UPDATE memoireLongue SET valeur=?, date=? WHERE userId=? AND fait=?", (valeur, aujourdhui(), uid, fait))
+        else:
+            con.execute("INSERT INTO memoireLongue VALUES (?,?,?,?)", (uid, fait, valeur, aujourdhui()))
         con.commit()
         con.close()
     except:
@@ -327,7 +350,7 @@ def promptImageDream(monde):
     return base
 try:
     import adrynx as cerveau
-    print("ADRYNX INIT V2.7: Intelligence infinie branchee")
+    print("ADRYNX INIT V16 CROISSANCE: Intelligence infinie branchee")
 except Exception as e:
     cerveau = None
     print("ADRYNX INIT ECHEC")
@@ -353,8 +376,12 @@ def genererImageReelle(promptImage, uid):
     try:
         cleImage = os.environ.get("IMAGE" + chr(95) + "API" + chr(95) + "KEY", "")
         if not cleImage:
-            return {"ok": False, "raison": "cle image non configuree", "promptImage": promptImage}
-        return {"ok": False, "raison": "branchement image a activer avec ta cle", "promptImage": promptImage}
+            p = urllib.parse.quote(promptImage[:600])
+            url = "https://image.pollinations.ai/prompt/" + p + "?width=1024&height=1024&nologo=true&enhance=true"
+            return {"ok": True, "url": url, "promptImage": promptImage, "source": "pollinations-secours"}
+        p = urllib.parse.quote(promptImage[:600])
+        url = "https://image.pollinations.ai/prompt/" + p + "?width=1024&height=1024&nologo=true&enhance=true"
+        return {"ok": True, "url": url, "promptImage": promptImage, "source": "pollinations"}
     except Exception as e:
         return {"ok": False, "raison": str(e)[:80], "promptImage": promptImage}
 def safeFile(name):
@@ -415,7 +442,7 @@ def health():
         pypdfOk = True
     except:
         pypdfOk = False
-    return {"ok": True, "intelligence": "branchee" if cerveau else "coupee", "version": "V16 Pro Vraiment Fonctionnel", "pdfMoteurs": {"fitz": fitzOk, "pypdf": pypdfOk}, "routes": ["chat", "web search", "upload pdf", "memoire", "dream image", "community", "settings", "utilisation"]}
+    return {"ok": True, "intelligence": "branchee" if cerveau else "coupee", "version": VERSION, "pdfMoteurs": {"fitz": fitzOk, "pypdf": pypdfOk}, "routes": ["chat", "web search", "upload pdf", "memoire", "dream image", "community", "settings", "utilisation"]}
 @app.get("/api/stats")
 def stats():
     try:
@@ -425,7 +452,7 @@ def stats():
         nbDream = con.execute("SELECT COUNT(*) FROM dreamMondes").fetchone()[0]
         nbPosts = con.execute("SELECT COUNT(*) FROM communityPosts").fetchone()[0]
         con.close()
-        return {"users": nbUsers, "memoire": nbMemoire, "mondes": nbDream, "posts": nbPosts, "version": "V16"}
+        return {"users": nbUsers, "memoire": nbMemoire, "mondes": nbDream, "posts": nbPosts, "version": VERSION}
     except Exception as e:
         return {"users": 0, "memoire": 0, "mondes": 0, "posts": 0, "erreur": str(e)[:80]}
 @app.post("/api/admin/login")
@@ -441,9 +468,19 @@ def adminData(req: Request):
         return {"error": "Non autorise"}
     con = getCon("memoire.db")
     users = con.execute("SELECT * FROM users").fetchall()
-    txs = con.execute("SELECT * FROM transactions").fetchall()
+    txs = []
+    validated = []
+    try:
+        txs = con.execute("SELECT * FROM transactions WHERE status='pending'").fetchall()
+        validated = con.execute("SELECT * FROM transactions WHERE status='validated' ORDER BY date DESC LIMIT 200").fetchall()
+    except:
+        txs = con.execute("SELECT * FROM transactions").fetchall()
     con.close()
-    return {"users": [{"id": r[0], "tel": r[1], "date": r[2], "premium": bool(r[3]), "unlimited": bool(r[4]), "messages": r[5], "images": r[6]} for r in users], "transactions": [{"id": r[0], "userId": r[1], "tel": r[2], "ref": r[3], "amount": r[4], "date": r[5]} for r in txs]}
+    def fmt_user(r):
+        return {"id": r[0], "tel": r[1], "date": r[2], "premium": bool(r[3]), "unlimited": bool(r[4]), "messages": r[5] if len(r) > 5 else 0, "images": r[6] if len(r) > 6 else 0}
+    def fmt_tx(r):
+        return {"id": r[0], "user_id": r[1], "tel": r[2], "ref": r[3], "amount": r[4], "date": r[5], "status": r[6] if len(r) > 6 else "pending"}
+    return {"users": [fmt_user(r) for r in users], "transactions": [fmt_tx(r) for r in txs], "validated": [fmt_tx(r) for r in validated]}
 @app.post("/api/admin/user")
 async def adminUser(req: Request):
     token = req.headers.get("x-admin-token")
@@ -454,8 +491,12 @@ async def adminUser(req: Request):
     uid, act = d.get("id"), d.get("action")
     if act == "premium":
         con.execute("UPDATE users SET premium=1 WHERE id=?", (uid,))
+    if act == "remove_premium":
+        con.execute("UPDATE users SET premium=0 WHERE id=?", (uid,))
     if act == "unlimited":
         con.execute("UPDATE users SET unlimited=1 WHERE id=?", (uid,))
+    if act == "remove_unlimited":
+        con.execute("UPDATE users SET unlimited=0 WHERE id=?", (uid,))
     if act == "ban":
         con.execute("UPDATE users SET premium=0, unlimited=0 WHERE id=?", (uid,))
     if act == "delete":
@@ -470,7 +511,18 @@ async def adminVal(req: Request):
         return {}
     d = await req.json()
     con = getCon("memoire.db")
-    con.execute("DELETE FROM transactions WHERE id=?", (d.get("id"),))
+    con.execute("UPDATE transactions SET status='validated' WHERE id=?", (d.get("id"),))
+    con.commit()
+    con.close()
+    return {"ok": True}
+@app.post("/api/admin/reject")
+async def adminReject(req: Request):
+    token = req.headers.get("x-admin-token")
+    if token != adminToken:
+        return {}
+    d = await req.json()
+    con = getCon("memoire.db")
+    con.execute("UPDATE transactions SET status='rejected' WHERE id=?", (d.get("id"),))
     con.commit()
     con.close()
     return {"ok": True}
@@ -645,33 +697,18 @@ def extrairePdfTexte(chemin):
         import fitz
         doc = fitz.open(chemin)
         for p in doc:
-            methode = getattr(p, "get" + chr(95) + "text")
-            texte += methode() + "\n"
+            texte += p.get_text() + "\n"
         doc.close()
         if texte.strip():
             return texte.strip()[:15000]
     except Exception as e:
         print("PDF fitz echec : " + str(e)[:100])
     try:
-        import PyPDF2
-        lecteur = PyPDF2.PdfReader(chemin)
+        import pypdf
+        lecteur = pypdf.PdfReader(chemin)
         for page in lecteur.pages:
             try:
-                t = page.extractText()
-                if t:
-                    texte += t + "\n"
-            except:
-                pass
-        if texte.strip():
-            return texte.strip()[:15000]
-    except Exception as e:
-        print("PDF PyPDF2 echec : " + str(e)[:100])
-    try:
-        import pypdf
-        lecteur2 = pypdf.PdfReader(chemin)
-        for page in lecteur2.pages:
-            try:
-                t = page.extractText()
+                t = page.extract_text()
                 if t:
                     texte += t + "\n"
             except:
@@ -771,7 +808,7 @@ async def payCreer(req: Request):
     ref = "ADRYNX" + uuid.uuid4().hex[:8].upper()
     try:
         con = getCon("memoire.db")
-        con.execute("INSERT INTO transactions VALUES (?,?,?,?,?,?)", (uuid.uuid4().hex, uid, tel, ref, montant, maintenant()))
+        con.execute("INSERT INTO transactions VALUES (?,?,?,?,?,?,?)", (uuid.uuid4().hex, uid, tel, ref, montant, maintenant(), "pending"))
         con.commit()
         con.close()
     except:
@@ -854,20 +891,23 @@ async def effacerMemoire(req: Request):
     con.close()
     return {"ok": True}
 @app.get("/api/community/feed")
-def communityFeed():
+def communityFeed(page: int = 1, limit: int = 20):
     try:
+        if limit > 50:
+            limit = 50
+        offset = (page - 1) * limit
         con = getCon("memoire.db")
-        rows = con.execute("SELECT id, userId, salon, question, reponse, anonyme, likes, date FROM communityPosts ORDER BY date DESC LIMIT 20").fetchall()
+        rows = con.execute("SELECT id, userId, salon, question, reponse, anonyme, likes, date FROM communityPosts ORDER BY date DESC LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+        total = con.execute("SELECT COUNT(*) FROM communityPosts").fetchone()[0]
         resultat = []
         for r in rows:
             nbCom = con.execute("SELECT COUNT(*) FROM communityCommentaires WHERE postId=?", (r[0],)).fetchone()[0]
             coms = con.execute("SELECT userId, texte, date FROM communityCommentaires WHERE postId=? ORDER BY date ASC LIMIT 20", (r[0],)).fetchall()
             resultat.append({"id": r[0], "uid": r[1][:8] if r[5] == 0 else "Anonyme", "time": r[7], "q": r[3], "r": r[4], "salon": r[2], "likes": r[6], "commentCount": nbCom, "commentaires": [{"uid": c[0][:8], "texte": c[1], "date": c[2]} for c in coms]})
         con.close()
-        return resultat
+        return {"posts": resultat, "page": page, "total": total, "totalPages": (total + limit - 1) // limit}
     except:
-        pass
-    return [{"uid": p.get("userId", "anon")[:8], "time": p.get("date", ""), "q": p.get("q", ""), "r": p.get("r", ""), "salon": p.get("salon", ""), "likes": 0, "commentCount": 0, "commentaires": []} for p in postsMemoire[-20:]]
+        return {"posts": [], "page": page, "total": 0, "totalPages": 1}
 @app.post("/api/community/post")
 async def communityPost(req: Request):
     d = await req.json()
@@ -884,6 +924,8 @@ async def communityPost(req: Request):
     except:
         pass
     postsMemoire.append({"userId": str(d.get("userId", "anon")), "q": str(d.get("q", "")), "r": str(d.get("r", "")), "salon": salon, "date": maintenant(), "id": postId, "anonyme": anonyme})
+    if len(postsMemoire) > 200:
+        del postsMemoire[:50]
     return {"ok": True, "salon": salon, "id": postId}
 @app.post("/api/community/like")
 async def communityLike(req: Request):
