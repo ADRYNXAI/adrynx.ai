@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>ADRYNX Phoenix Prime</title>
+<title>ADRYNX Phoenix Prime - L'IA la plus vivante du Congo</title>
+<meta name="description" content="ADRYNX Phoenix Prime - Tchat, DreamWeaver, Feed Communaute, PDF, Memoire, Images. Cree par Jonathan Obenda a Brazzaville. Avant-premiere Play Store 1er janvier 2027.">
+<meta name="theme-color" content="#020b24">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,sans-serif}
@@ -12,7 +17,8 @@ body{background:#020b24;display:flex;justify-content:center}
 .bg-video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .bg-fade{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;background:linear-gradient(to bottom, rgba(2,11,36,0) 10%, rgba(2,11,36,.3) 55%, #020b24 92%)}
 .content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;padding:24px 16px 16px}
-.logo{width:300px;height:300px;margin-top:10px;filter:drop-shadow(0 0 30px rgba(255,170,0,.6)) drop-shadow(0 0 60px rgba(0,140,255,.5))}
+.badge{background:#ff8a1a;color:#000;font-size:11px;font-weight:800;padding:6px 12px;border-radius:999px;margin-bottom:10px}
+.logo{width:280px;height:280px;margin-top:6px;filter:drop-shadow(0 0 30px rgba(255,170,0,.6)) drop-shadow(0 0 60px rgba(0,140,255,.5))}
 .logo img{width:100%;height:100%;object-fit:contain}
 h1{color:#fff;font-size:48px;font-weight:800;text-align:center;line-height:.9;margin-top:6px}
 h1 span{display:block;font-size:29px;background:linear-gradient(90deg,#FF8A1A,#FFB347);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-top:6px}
@@ -23,21 +29,27 @@ h1 span{display:block;font-size:29px;background:linear-gradient(90deg,#FF8A1A,#F
 .card svg{width:54px;height:54px;stroke:#FF9A2E;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card p{color:#eaf0ff;font-size:13.2px;font-weight:600;text-align:center}
 .btn{width:100%;height:56px;margin-top:18px;background:linear-gradient(90deg,#FF8A1A,#FFB347);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#000;font-weight:800;font-size:22px;text-decoration:none;box-shadow:0 8px 28px rgba(255,138,26,.55)}
+.btn2{width:100%;height:48px;margin-top:10px;background:transparent;border:1px solid rgba(255,255,255,0.25);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+.stats{display:flex;gap:12px;margin-top:14px;color:#fff;font-size:12px;opacity:0.9;text-align:center}
+.stats b{display:block;font-size:16px;color:#ffb347}
+.footer{margin-top:16px;color:#fff;opacity:0.6;font-size:11px;text-align:center;line-height:1.5}
 </style>
 </head>
 <body>
 <div class="app">
-  <video class="bg-video" id="bgVideo" autoplay muted playsinline loop preload="auto">
+  <video class="bg-video" id="bgVideo" autoplay muted playsinline loop preload="auto" poster="/icon-512.png">
     <source src="/orb.mp4" type="video/mp4">
   </video>
   <div class="bg-fade"></div>
   <div class="content">
+    <div class="badge">AVANT-PREMIERE PLAY STORE - 1er JANVIER 2027</div>
     <div class="logo">
-      <img src="/icon-512.png" alt="ADRYNX" onerror="this.src='/icon-192.png'">
+      <img src="/icon-512.png" alt="ADRYNX Phoenix Prime" onerror="this.src='/icon-192.png'">
     </div>
     <h1>ADRYNX<span>Phoenix Prime</span></h1>
     <div class="sub1">L'IA la plus vivante du Congo</div>
     <div class="sub2">Créée par Jonathan Obenda à Brazzaville</div>
+    <div class="stats"><div><b>500+</b>Utilisateurs<br>vers 1000+</div><div><b>V16</b>Croissance<br>500 vers 1000</div><div><b>4 en 1</b>Tchat, Dream<br>Feed, PDF</div></div>
     <div class="grid">
       <a class="card" href="/app" data-mode="etudiant"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h6"/><path d="M8 10h6"/></svg><p>Expliquer les cours</p></a>
       <a class="card" href="/app" data-mode="general" data-pdf="1"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="16" cy="14" r="3"/><path d="M18.5 16.5 21 19"/></svg><p>Analyser un PDF</p></a>
@@ -45,23 +57,53 @@ h1 span{display:block;font-size:29px;background:linear-gradient(90deg,#FF8A1A,#F
       <a class="card" href="/app" data-mode="general" data-vocal="1"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg><p>Chat vocal</p></a>
     </div>
     <a class="btn" href="/app" id="btnLancer">Lancer ADRYNX</a>
+    <a class="btn2" href="/pay" id="btnPremium">Passer Premium - 1000F / semaine</a>
+    <button class="btn2" id="btnInstall" type="button" style="display:none">Installer ADRYNX sur ton téléphone</button>
+    <div class="footer">ADRYNX V16 Croissance - 500 vers 1000 utilisateurs et plus<br>Brazzaville, Congo - Jonathan Obenda</div>
   </div>
 </div>
 <script>
 const v=document.getElementById('bgVideo');
-v.addEventListener('timeupdate',()=>{if(v.duration&&v.duration-v.currentTime<0.3){v.currentTime=0.08;}});
+if(v){
+  v.addEventListener('timeupdate',()=>{if(v.duration&&v.duration-v.currentTime<0.3){v.currentTime=0.08;}});
+  v.addEventListener('error',()=>{v.style.display='none';});
+}
+// CORRECTION CROISSANCE : memes cles que Index.html, plus anciennes cles en secours pour ne pas casser les anciens utilisateurs
+function setStart(mode, pdf, vocal){
+  try{
+    localStorage.setItem('adrynxStartMode', mode || 'general');
+    localStorage.setItem('adrynx_start_mode', mode || 'general');
+    if(pdf){ localStorage.setItem('adrynxStartPdf','1'); localStorage.setItem('adrynx_start_pdf','1'); }
+    if(vocal){ localStorage.setItem('adrynxStartVocal','1'); localStorage.setItem('adrynx_start_vocal','1'); }
+  }catch(e){}
+}
+function clearStart(){
+  try{
+    localStorage.removeItem('adrynxStartPdf'); localStorage.removeItem('adrynx_start_pdf');
+    localStorage.removeItem('adrynxStartVocal'); localStorage.removeItem('adrynx_start_vocal');
+  }catch(e){}
+}
 document.querySelectorAll('[data-mode]').forEach(a=>{
   a.addEventListener('click',()=>{
-    try{
-      localStorage.setItem('adrynx_start_mode', a.dataset.mode || 'general');
-      if(a.dataset.pdf) localStorage.setItem('adrynx_start_pdf','1');
-      if(a.dataset.vocal) localStorage.setItem('adrynx_start_vocal','1');
-    }catch(e){}
+    setStart(a.dataset.mode || 'general', a.dataset.pdf, a.dataset.vocal);
   });
 });
 document.getElementById('btnLancer').addEventListener('click',()=>{
-  try{ localStorage.removeItem('adrynx_start_pdf'); localStorage.removeItem('adrynx_start_vocal'); }catch(e){}
+  clearStart();
+  setStart('general', false, false);
+  // On garde le mode general, on efface pdf et vocal pour un lancement propre
+  try{ localStorage.removeItem('adrynxStartPdf'); localStorage.removeItem('adrynxStartVocal'); }catch(e){}
 });
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); deferredPrompt=e; let b=document.getElementById('btnInstall'); if(b) b.style.display='flex'; });
+document.getElementById('btnInstall').addEventListener('click',async()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  try{ await deferredPrompt.userChoice; }catch(e){}
+  deferredPrompt=null;
+  document.getElementById('btnInstall').style.display='none';
+});
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js?v=adrynx-landing-1').catch(()=>{}); }
 </script>
 </body>
 </html>
