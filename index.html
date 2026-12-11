@@ -23,7 +23,6 @@
 #themePill:active{transform:scale(0.98)}
 #salonRow{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .salonChip{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,106,0,0.4);background:rgba(255,106,0,0.15);color:#fff;font-size:0.78rem;white-space:nowrap}
-#feed{max-height:26vh;overflow-y:auto;background:rgba(0,0,0,0.7);border-radius:12px;display:none;border:1px solid rgba(255,106,0,0.2);margin:4px 0}
 #chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:12px 8px;min-height:0}
 .msg{padding:11px 15px;border-radius:20px;max-width:85%;font-size:0.95rem;white-space:pre-wrap;word-break:break-word;line-height:1.45}.user{align-self:flex-end;background:linear-gradient(135deg,#ff6a00,#ff8c32);border-bottom-right-radius:6px}.assistant{align-self:flex-start;background:rgba(255,255,255,0.09);border:1px solid rgba(255,106,0,0.25);border-bottom-left-radius:6px}
 .msg img{width:100%;border-radius:12px;margin-top:8px;display:block}
@@ -77,6 +76,7 @@
 .feedPanel.ouvert{display:flex}
 .feedHeader{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;color:#fff;font-size:19px;font-weight:bold}
 .feedClose{background:#ff6a00;color:#fff;border:none;border-radius:999px;padding:8px 16px;font-size:15px}
+.feedSearch{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:12px;padding:10px;margin:6px 0;outline:none}
 .feedList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:90px}
 .feedCard{background:#1a120b;border:1px solid #ff6a00;border-radius:16px;padding:14px;color:#fff;line-height:1.55;word-break:break-word}
 .feedCard b{color:#ffb066}
@@ -84,6 +84,9 @@
 .feedEmpty{color:#ccc;text-align:center;margin-top:40px}
 .feedActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .feedActionBtn{padding:7px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;font-size:13px}
+.feedActionBtn.liked{background:#e60000;border-color:#e60000;color:#fff}
+.commentItem{background:rgba(255,255,255,0.06);border-radius:10px;padding:8px;margin-top:6px;font-size:0.88rem;line-height:1.45}
+.commentInput{width:100%;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:12px;padding:10px;outline:none}
 .dreamImageBox{margin:10px 0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,106,0,0.4);background:#000}
 .dreamImageBox img{width:100%;display:block}
 .dreamChoices{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -113,7 +116,6 @@
 <div style="display:flex;gap:6px;justify-content:center"><button id="btnWeb" type="button" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:8px 14px;border-radius:20px">🔎 Vérifier sur le web</button><button id="btnDreamHome" type="button" style="background:#ff6a00;color:#fff;border:none;padding:8px 14px;border-radius:20px">✨ Rêver avec DreamWeaver</button></div>
 <div class="comm"><button class="active" id="btnFeed" type="button">🌍 Feed</button><button id="btnPoser" type="button">❓ Poser</button><button id="btnAstuces" type="button">💡 Astuces</button><button id="btnTop" type="button">🏆 Top</button><button id="btnMemoire" type="button">🧠 Mémoire</button><button id="btnCommunaute" type="button">👥 Communauté</button></div>
 <div id="salonRow"></div>
-<div id="feed"></div>
 <div style="text-align:center;padding:14px;opacity:0.8;font-size:0.9rem">Tape ton message en bas pour parler à ADRYNX.<br>ADRYNX devient spécialiste du thème, pas juste un thème affiché.</div>
 <div class="communityBox">
 <b>👥 Communauté V2, en croissance</b><br><small style="opacity:0.8">Pose une question anonyme, elle va dans le Feed, dans le bon salon, sans montrer ton nom.</small>
@@ -132,6 +134,7 @@
 </div>
 <div id="feedPanel" class="feedPanel">
 <div class="feedHeader"><span>🌍 Feed Communauté, lisible</span><button class="feedClose" type="button" onclick="fermerFeed()">Fermer</button></div>
+<input id="feedSearch" class="feedSearch" placeholder="Rechercher dans le Feed...">
 <div id="feedList" class="feedList"><div class="feedEmpty">Chargement du Feed...</div></div>
 </div>
 <div id="themeChoice">
@@ -233,6 +236,7 @@ let derniereSynthese='';
 let dernierReve='';
 let dernierMonde=null;
 let derniersPosts=[];
+let likesLocaux={};
 const uid=localStorage.userId||(localStorage.userId='user'+Math.random().toString(36).slice(2,6));
 const dollar=id=>document.getElementById(id);
 function escapeHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -486,6 +490,40 @@ chargerFeedV2();
 function fermerFeed(){
 dollar('feedPanel').classList.remove('ouvert');
 }
+function rendreFeed(posts){
+let liste=dollar('feedList');
+let recherche=(dollar('feedSearch').value||'').toLowerCase();
+let filtres=posts.filter(function(p){
+let texte=((p.q||'')+' '+(p.r||'')+' '+(p.salon||'')).toLowerCase();
+if(recherche && !texte.includes(recherche)) return false;
+return true;
+});
+if(!filtres||filtres.length===0){
+liste.innerHTML='<div class="feedEmpty">Aucun post pour ce filtre. Sois le premier, pose une question.</div>';
+return;
+}
+let html='';
+for(let i=0;i<filtres.length;i++){
+let p=filtres[i];
+let salon=p.salon||'Discussion libre';
+let q=p.q||p.question||'';
+let rep=p.r||p.reponse||'';
+let likes=p.likes||0;
+let commentCount=p.commentCount||0;
+if(p.commentaires) commentCount=p.commentaires.length;
+let postId=p.id||'';
+let estAime=likesLocaux[postId]===true || p.liked===true;
+let comHtml='';
+if(p.commentaires){
+for(let j=0;j<p.commentaires.length;j++){
+let c=p.commentaires[j];
+comHtml+='<div class="commentItem"><b>'+escapeHtml(c.uid||'Anonyme')+'</b> <small style="opacity:0.6">'+escapeHtml(c.date||'')+'</small><br>'+escapeHtml(c.texte||c.text||'')+'</div>';
+}
+}
+html+='<div class="feedCard"><span class="feedSalon">'+escapeHtml(salon)+'</span><br><b>Q :</b> '+escapeHtml(q)+'<br><br><b>ADRYNX :</b> '+escapeHtml(rep)+'<div class="feedActions"><button class="feedActionBtn'+(estAime?' liked':'')+'" type="button" onclick="likerPost(\''+postId+'\')">❤️ '+likes+'</button><button class="feedActionBtn" type="button" onclick="commenterPost(\''+postId+'\')">💬 '+commentCount+' Commentaires</button></div><div style="font-size:0.85rem;opacity:0.8;margin-top:8px">Commentaires visibles par tous, comme TikTok :</div>'+comHtml+'<div id="com-'+postId+'"></div></div>';
+}
+liste.innerHTML=html;
+}
 async function chargerFeedV2(){
 let liste=dollar('feedList');
 liste.innerHTML='<div class="feedEmpty">Chargement du Feed...</div>';
@@ -493,48 +531,53 @@ try{
 let r=await fetch('/api/community/feed').then(r=>r.json());
 let posts=Array.isArray(r)?r:(r.posts||r.feed||[]);
 derniersPosts=posts;
-if(!posts||posts.length===0){
-liste.innerHTML='<div class="feedEmpty">Aucun post pour l instant. Sois le premier, pose une question.</div>';
-return;
-}
-let html='';
-for(let i=0;i<posts.length;i++){
-let p=posts[i];
-let salon=p.salon||'Discussion libre';
-let q=p.q||p.question||'';
-let rep=p.r||p.reponse||'';
-let likes=p.likes||0;
-let postId=p.id||'';
-html+='<div class="feedCard"><span class="feedSalon">'+escapeHtml(salon)+'</span><br><b>Q :</b> '+escapeHtml(q)+'<br><br><b>ADRYNX :</b> '+escapeHtml(rep)+'<div class="feedActions"><button class="feedActionBtn" type="button" onclick="likerPost(\''+postId+'\')">❤️ '+likes+'</button><button class="feedActionBtn" type="button" onclick="commenterPost(\''+postId+'\')">💬 Commenter</button></div><div id="com-'+postId+'"></div></div>';
-}
-liste.innerHTML=html;
+rendreFeed(posts);
 }catch(e){
 liste.innerHTML='<div class="feedEmpty">Feed indisponible pour le moment. Réessaie.</div>';
 }
 }
 async function likerPost(postId){
 if(!postId) return;
+let deja=likesLocaux[postId]===true;
+likesLocaux[postId]=!deja;
 try{
 let r=await fetch('/api/community/like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,id:postId,postId:postId})});
 let j=await r.json();
-alert('Merci chef, like enregistré. Total : '+(j.likes||''));
-chargerFeedV2();
-}catch(e){ alert('Like indisponible pour le moment.'); }
+if(typeof j.liked!=='undefined') likesLocaux[postId]=j.liked;
+if(typeof j.likes!=='undefined'){
+let posts=derniersPosts.map(function(p){ if(p.id===postId) p.likes=j.likes; return p; });
+derniersPosts=posts;
+rendreFeed(posts);
+return;
 }
-async function commenterPost(postId){
-let texte=prompt('Ton commentaire pour ce post, chef ?');
+}catch(e){}
+chargerFeedV2();
+}
+function commenterPost(postId){
+let zone=dollar('com-'+postId);
+if(!zone) return;
+if(zone.innerHTML!==''){
+zone.innerHTML='';
+return;
+}
+zone.innerHTML='<div style="margin-top:10px"><input id="inputCom-'+postId+'" class="commentInput" placeholder="Écris ton commentaire, vu par tous..."><div style="display:flex;gap:8px;margin-top:8px"><button type="button" onclick="envoyerCommentaire(\''+postId+'\')" style="flex:1;background:#ff6a00;color:#fff;border:none;padding:10px;border-radius:20px">Publier</button><button type="button" onclick="commenterPost(\''+postId+'\')" style="flex:1;background:rgba(255,255,255,0.1);color:#fff;border:none;padding:10px;border-radius:20px">Annuler</button></div></div>';
+setTimeout(function(){ let inp=dollar('inputCom-'+postId); if(inp) inp.focus(); },100);
+}
+async function envoyerCommentaire(postId){
+let inp=dollar('inputCom-'+postId);
+let texte=inp?inp.value.trim():'';
 if(!texte) return;
 try{
 await fetch('/api/community/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:uid,postId:postId,texte:texte})});
-alert('Commentaire publié, chef.');
 chargerFeedV2();
-}catch(e){ alert('Commentaire indisponible.'); }
+}catch(e){}
 }
 async function loadFeed(){
 ouvrirFeed();
 }
 dollar('btnFeed').addEventListener('click',loadFeed);
 dollar('btnCommunaute').addEventListener('click',loadFeed);
+dollar('feedSearch').addEventListener('input',function(){ rendreFeed(derniersPosts); });
 dollar('commAnonymeBtn').addEventListener('click',async()=>{
 let q=dollar('commAnonymeInput').value.trim();
 if(!q){ alert('Chef, écris ta question anonyme.'); return; }
