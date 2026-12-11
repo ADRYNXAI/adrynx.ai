@@ -1,4 +1,8 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADRYNX PREMIUM - 1000F</title>
+<meta name="description" content="ADRYNX Premium 1000F par semaine - Images HD illimitees, Chat illimite, Tous les cerveaux. MTN MoMo Airtel 061174945.">
+<meta name="theme-color" content="#080808">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
 <style>
 body{margin:0;background:#080808;color:#fff;font-family:Inter,sans-serif}
 header{background:#111;padding:12px 16px;border-bottom:1px solid #ff7a0022;display:flex;justify-content:space-between;align-items:center}
@@ -8,11 +12,15 @@ header{background:#111;padding:12px 16px;border-bottom:1px solid #ff7a0022;displ
 .card{background:#161616;border:1px solid #222;border-radius:16px;padding:16px}
 .btn{background:#ff7a00;border:none;color:#fff;padding:14px 20px;border-radius:24px;font-weight:800;width:100%;cursor:pointer;font-size:15px;transition:0.2s}
 .btn:active{transform:scale(0.97)}
-input{width:100%;background:#1e1e1e;border:1px solid #333;color:#fff;padding:14px 16px;border-radius:24px;margin:6px 0;outline:none;box-sizing:border-box}
+.btn:disabled{opacity:0.5}
+.btn2{background:transparent;border:1px solid #333;color:#fff;padding:10px 14px;border-radius:20px;cursor:pointer;font-size:13px}
+input,select{width:100%;background:#1e1e1e;border:1px solid #333;color:#fff;padding:14px 16px;border-radius:24px;margin:6px 0;outline:none;box-sizing:border-box}
 input:focus{border-color:#ff7a00}
 .mtn{background:#ffcc00;color:#000;padding:12px;border-radius:12px;text-align:center;font-weight:900;font-size:18px;margin:10px 0;border:2px dashed #000}
 .wa{background:#25D366;color:#fff;padding:12px;border-radius:24px;text-align:center;font-weight:800;display:block;text-decoration:none;margin-top:10px}
 .small{font-size:11px;color:#888;text-align:center}
+.status{background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:10px;font-size:13px;text-align:center}
+.status.premium{background:rgba(0,200,83,0.15);border-color:#00c853}
 </style>
 </head><body>
 <header><b>🔥 ADRYNX</b><span style="font-size:11px;background:#222;padding:5px 10px;border-radius:12px">Paiement Sécurisé 🇨🇬</span></header>
@@ -20,31 +28,96 @@ input:focus{border-color:#ff7a00}
 <div class="bubble">Salut ! Tu veux passer Premium ADRYNX ? 🚀</div>
 <div class="bubble orange">Oui combien ?</div>
 <div class="bubble">Seulement <b>1000F / semaine</b> - Images HD illimitées + Chat illimité sans attente + Tous les cerveaux (Étudiant, Vendeur, Codeur).<br><br>🎁 <b>Gratuit:</b> 25 msgs/jour<br>💎 <b>Premium:</b> TOUT illimité</div>
-
+<div id="statusBox" class="status">Vérification de ton statut...</div>
 <div class="card">
-<div class="mtn">📱 MTN MoMo / Airtel: 061174945<br><small style="font-size:12px">Nom: OBENDA JONATHAN DEJAH</small></div>
+<div class="mtn">📱 MTN MoMo / Airtel: 061174945<br><small style="font-size:12px">Nom: OBENDA JONATHAN DEJAH</small><br><button class="btn2" type="button" onclick="copierNumero()">Copier le numéro</button> <button class="btn2" type="button" onclick="copierRef()">Copier ma ref</button></div>
 <p style="font-size:13px;color:#aaa">1. Compose <b>*105#</b> MTN ou Airtel Money<br>2. Envoie 1000F au <b>061174945</b><br>3. Copie la référence ci-dessous</p>
-<input id="tel" placeholder="Ton numéro (ex: 06 117 49 45)">
+<label style="font-size:12px;color:#aaa">Choisis ton offre :</label>
+<select id="offre"><option value="1000">Premium 1 semaine - 1000F</option><option value="4000">Premium 1 mois - 4000F (croissance)</option></select>
+<input id="tel" placeholder="Ton numéro (ex: 06 11 74 945)" inputmode="tel">
 <input id="ref" placeholder="Référence MoMo (ex: PP1234.C1234...)">
 <input type="hidden" id="uid">
-<button class="btn" onclick="send()">✅ J'AI PAYÉ 1000F - ACTIVER MAINTENANT</button>
+<input type="hidden" id="refGeneree">
+<div style="font-size:12px;color:#aaa">Ta ref ADRYNX : <b id="refAffichee" style="color:#ff8c32">-</b></div>
+<button class="btn" id="btnPayer" onclick="send()">✅ J'AI PAYÉ - ACTIVER MAINTENANT</button>
 <div id="msg" style="margin-top:10px;font-size:13px;text-align:center"></div>
 <a class="wa" href="https://wa.me/242061174945?text=Salut%20Jonathan%20j'ai%20pay%C3%A9%20ADRYNX%20Premium%201000F%20-%20ID:" target="_blank" id="waLink">💬 Envoyer preuve sur WhatsApp</a>
-<div class="small" style="margin-top:10px">Après paiement, validation en <b style="color:#00c853">moins de 5 min</b> dans l'admin</div>
+<div class="small" style="margin-top:10px">Après paiement, validation en <b style="color:#00c853">moins de 5 min</b> dans l'admin. Ne ferme pas cette page avant d'avoir cliqué sur J'AI PAYÉ.</div>
 </div>
 <div class="bubble" style="font-size:12px;color:#666;text-align:center"><a href="/app" style="color:#888">← Retour à ADRYNX</a> | <a href="/" style="color:#888">Accueil</a></div>
 </div>
 <script>
-let uidVal = localStorage.getItem('adrynx_uid')||localStorage.getItem('adrynx_id')||'user_'+Math.random().toString(36).slice(2,8);
-localStorage.setItem('adrynx_uid',uidVal);
-document.getElementById('uid').value=uidVal;
-document.getElementById('waLink').href='https://wa.me/242061174945?text=Salut%20Jonathan%20j%27ai%20pay%C3%A9%20ADRYNX%20Premium%201000F%20-%20ID:'+uidVal;
-function send(){
- let tel=document.getElementById('tel').value.trim(); let ref=document.getElementById('ref').value.trim();
- if(!tel||!ref){document.getElementById('msg').innerHTML='<span style=color:#ff4444>⚠️ Remplis ton numéro + référence MoMo</span>';return;}
- document.getElementById('msg').innerHTML='<span style=color:orange>⏳ Envoi en cours...</span>';
- fetch('/api/pay/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tel,ref,user_id:document.getElementById('uid').value})})
- .then(r=>r.json()).then(()=>{document.getElementById('msg').innerHTML='<b style="color:#00c853">✅ Reçu ! ID: '+document.getElementById('uid').value+'<br>Attends 5min, puis va sur /app - Tu seras Premium auto.</b>'; localStorage.setItem('adrynx_last_pay', Date.now());})
- .catch(e=>{document.getElementById('msg').innerText='Erreur: '+e.message});
+function getUid(){
+  // CROISSANCE : meme identifiant que le Tchat, sinon le Premium ne s active jamais
+  let u = localStorage.getItem('userId') || localStorage.getItem('adrynx_uid') || localStorage.getItem('adrynx_id') || '';
+  if(!u){
+    u = 'user_' + Math.random().toString(36).slice(2,8);
+  }
+  // On synchronise les 3 cles pour ne pas casser les anciens utilisateurs
+  localStorage.setItem('userId', u);
+  localStorage.setItem('adrynx_uid', u);
+  localStorage.setItem('adrynx_id', u);
+  return u;
+}
+let uidVal = getUid();
+document.getElementById('uid').value = uidVal;
+document.getElementById('waLink').href = 'https://wa.me/242061174945?text=Salut%20Jonathan%20j%27ai%20pay%C3%A9%20ADRYNX%20Premium%201000F%20-%20ID:' + encodeURIComponent(uidVal);
+async function checkStatus(){
+  try{
+    let r = await fetch('/api/utilisation/' + encodeURIComponent(uidVal)).then(r=>r.json());
+    let box = document.getElementById('statusBox');
+    if(r.premium){
+      box.className = 'status premium';
+      box.innerHTML = '✅ Tu es déjà Premium chef. Profite de tout en illimité sur /app';
+    } else {
+      box.innerHTML = 'Compte : <b>' + uidVal + '</b><br>Statut : Gratuit - 25 msgs/jour - Passe Premium pour débloquer tout.';
+    }
+  }catch(e){
+    document.getElementById('statusBox').innerHTML = 'Compte : <b>' + uidVal + '</b>';
+  }
+}
+checkStatus();
+function copierNumero(){
+  try{ navigator.clipboard.writeText('061174945'); alert('Numéro copié : 061174945'); }catch(e){}
+}
+function copierRef(){
+  let ref = document.getElementById('refGeneree').value || document.getElementById('refAffichee').textContent;
+  if(ref && ref !== '-'){ try{ navigator.clipboard.writeText(ref); alert('Ref copiée : ' + ref); }catch(e){} }
+}
+async function creerRef(){
+  try{
+    let tel = document.getElementById('tel').value.trim();
+    let montant = document.getElementById('offre').value || '1000';
+    let r = await fetch('/api/pay/creer-transaction', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({userId: uidVal, tel: tel, amount: montant})});
+    let j = await r.json();
+    if(j.ref){
+      document.getElementById('refGeneree').value = j.ref;
+      document.getElementById('refAffichee').textContent = j.ref;
+      return j.ref;
+    }
+  }catch(e){}
+  return '';
+}
+async function send(){
+  let tel = document.getElementById('tel').value.trim();
+  let ref = document.getElementById('ref').value.trim();
+  let telClean = tel.replace(/[^0-9+]/g, '');
+  if(telClean.length < 9){ document.getElementById('msg').innerHTML = '<span style="color:#ff4444">⚠️ Entre un vrai numéro Congo, ex : 061174945</span>'; return; }
+  if(!ref || ref.length < 5){ document.getElementById('msg').innerHTML = '<span style="color:#ff4444">⚠️ Entre ta référence MoMo, ex : PP1234.C1234</span>'; return; }
+  let btn = document.getElementById('btnPayer');
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours...';
+  document.getElementById('msg').innerHTML = '<span style="color:orange">⏳ Envoi en cours...</span>';
+  try{
+    let refAdrynx = await creerRef();
+    await fetch('/api/pay/request', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({tel: tel, ref: ref, userId: uidVal, user_id: uidVal, amount: document.getElementById('offre').value, refAdrynx: refAdrynx})});
+    document.getElementById('msg').innerHTML = '<b style="color:#00c853">✅ Reçu ! ID: ' + uidVal + '<br>Ref ADRYNX: ' + (refAdrynx || '-') + '<br>Attends 5min, puis va sur /app - Tu seras Premium auto.</b>';
+    localStorage.setItem('adrynx_last_pay', Date.now());
+    document.getElementById('waLink').href = 'https://wa.me/242061174945?text=' + encodeURIComponent('Salut Jonathan j ai payé ADRYNX Premium - ID:' + uidVal + ' - Tel:' + tel + ' - Ref MoMo:' + ref + ' - Ref ADRYNX:' + (refAdrynx || ''));
+  }catch(e){
+    document.getElementById('msg').innerText = 'Erreur: ' + e.message + ' - Réessaie, ou envoie la preuve sur WhatsApp.';
+  }
+  btn.disabled = false;
+  btn.textContent = "✅ J'AI PAYÉ - ACTIVER MAINTENANT";
 }
 </script></body></html>
